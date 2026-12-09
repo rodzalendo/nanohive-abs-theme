@@ -5,6 +5,10 @@ package main
 // gate as /ratings), keeps the results, and the theme pulls them in batches
 // whenever someone has the site open. One scan at a time. Survives closed
 // tabs, sleeping phones and expired logins because nothing here needs them.
+//
+// Two kinds of run: "scan" looks books up by title (and ISBN), "refresh"
+// (#40) re-reads the numbers of books that already have a Goodreads id, one
+// call per book and no searching, so matches (hand-picked ones too) stay put.
 
 import (
 	"context"
@@ -24,25 +28,29 @@ type scanBook struct {
 	Title  string `json:"title"`
 	Author string `json:"author"`
 	Isbn   string `json:"isbn"`
+	Series string `json:"series,omitempty"`
+	Gid    string `json:"gid,omitempty"` // refresh runs: the Goodreads id to re-read
 }
 
 type scanEntry struct {
-	R      float64 `json:"r,omitempty"`
-	N      int     `json:"n,omitempty"`
-	Src    string  `json:"src,omitempty"`
-	Key    string  `json:"key,omitempty"`
-	Url    string  `json:"url,omitempty"`
-	Title  string  `json:"title,omitempty"`
-	By     string  `json:"by,omitempty"`
-	Miss   int     `json:"miss,omitempty"`
-	At     int64   `json:"at"`
-	Seq    int     `json:"-"`
-	BookId string  `json:"-"`
+	R       float64 `json:"r,omitempty"`
+	N       int     `json:"n,omitempty"`
+	Src     string  `json:"src,omitempty"`
+	Key     string  `json:"key,omitempty"`
+	Url     string  `json:"url,omitempty"`
+	Title   string  `json:"title,omitempty"`
+	By      string  `json:"by,omitempty"`
+	Miss    int     `json:"miss,omitempty"`
+	Refresh int     `json:"refresh,omitempty"` // new numbers for an existing match, nothing else
+	At      int64   `json:"at"`
+	Seq     int     `json:"-"`
+	BookId  string  `json:"-"`
 }
 
 type scanJob struct {
 	mu        sync.Mutex
 	Running   bool   `json:"running"`
+	Mode      string `json:"mode"` // "scan" or "refresh"
 	Stopped   bool   `json:"stopped"`
 	Total     int    `json:"total"`
 	Done      int    `json:"done"`
@@ -67,7 +75,7 @@ func (j *scanJob) status() map[string]any {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	return map[string]any{
-		"running": j.Running, "stopped": j.Stopped, "total": j.Total, "done": j.Done,
+		"running": j.Running, "mode": j.Mode, "stopped": j.Stopped, "total": j.Total, "done": j.Done,
 		"matched": j.Matched, "missed": j.Missed, "errors": j.Errors, "current": j.Current,
 		"startedAt": j.StartedAt, "endedAt": j.EndedAt, "seq": j.Seq,
 	}
@@ -125,7 +133,7 @@ func lookupBook(ctx context.Context, b scanBook) (*scanEntry, error) {
 	if isbn != "" {
 		queries = append(queries, struct{ q, field string }{isbn, "all"})
 	}
-	for _, v := range titleVariants(b.Title, true) {
+	for _, v := range queryForms(b.Title, b.Series) {
 		queries = append(queries, struct{ q, field string }{v, "title"})
 	}
 	for _, q := range queries {
@@ -142,7 +150,21 @@ func lookupBook(ctx context.Context, b scanBook) (*scanEntry, error) {
 	return &scanEntry{Miss: 1, At: time.Now().UnixMilli()}, nil
 }
 
-func (j *scanJob) run(books []scanBook, stop chan struct{}) {
+// refreshBook re-reads one known Goodreads id. nil entry = Goodreads no
+// longer knows it (or it lost its ratings): the stored numbers stay.
+func refreshBook(ctx context.Context, b scanBook) (*scanEntry, error) {
+	hit, found, err := bookWithGate(ctx, b.Gid)
+	if err != nil {
+		return nil, err
+	}
+	if !found || hit.GoodreadsRatingsCount <= 0 {
+		return nil, nil
+	}
+	return &scanEntry{R: float64(int(hit.GoodreadsAverageRating*100+0.5)) / 100, N: hit.GoodreadsRatingsCount, Src: "gr",
+		Key: b.Gid, Refresh: 1, At: time.Now().UnixMilli()}, nil
+}
+
+func (j *scanJob) run(books []scanBook, stop chan struct{}, refresh bool) {
 	consecutiveErrors := 0
 	// Stop cancels the lookup in flight as well (a book retrying against a slow
 	// Goodreads could otherwise hold the run for half a minute).
@@ -169,7 +191,13 @@ func (j *scanJob) run(books []scanBook, stop chan struct{}) {
 		j.Current = b.Title
 		j.mu.Unlock()
 		ctx, cancel := context.WithTimeout(runCtx, 60*time.Second)
-		entry, err := lookupBook(ctx, b)
+		var entry *scanEntry
+		var err error
+		if refresh {
+			entry, err = refreshBook(ctx, b)
+		} else {
+			entry, err = lookupBook(ctx, b)
+		}
 		cancel()
 		if runCtx.Err() != nil { // stopped mid-lookup: the loop head records the stop
 			continue
@@ -178,6 +206,10 @@ func (j *scanJob) run(books []scanBook, stop chan struct{}) {
 		if err != nil {
 			j.Errors++
 			consecutiveErrors++
+		} else if entry == nil { // refresh: Goodreads lost this id; keep what the store has
+			consecutiveErrors = 0
+			j.Missed++
+			j.missed = append(j.missed, b)
 		} else {
 			consecutiveErrors = 0
 			entry.BookId = b.Id
@@ -262,6 +294,7 @@ func scanHandler(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && r.URL.Path == "/goodreads/scan":
 		var body struct {
 			Books []scanBook `json:"books"`
+			Mode  string     `json:"mode"`
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 16<<20)
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Books) == 0 {
@@ -274,6 +307,24 @@ func scanHandler(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 409, map[string]string{"error": "scan already running"})
 			return
 		}
+		refresh := body.Mode == "refresh"
+		if refresh {
+			keep := body.Books[:0]
+			for _, b := range body.Books {
+				if goodreadsIdRe.MatchString(b.Gid) {
+					keep = append(keep, b)
+				}
+			}
+			body.Books = keep
+			if len(body.Books) == 0 {
+				job.mu.Unlock()
+				writeJSON(w, 400, map[string]string{"error": "books with a Goodreads id required"})
+				return
+			}
+			job.Mode = "refresh"
+		} else {
+			job.Mode = "scan"
+		}
 		job.Running, job.Stopped, job.Total, job.Done, job.Matched, job.Missed, job.Errors = true, false, len(body.Books), 0, 0, 0, 0
 		job.missed = nil
 		job.StartedAt, job.EndedAt, job.Current = time.Now().UnixMilli(), 0, ""
@@ -281,7 +332,7 @@ func scanHandler(w http.ResponseWriter, r *http.Request) {
 		job.stop = make(chan struct{})
 		stop := job.stop
 		job.mu.Unlock()
-		go job.run(body.Books, stop)
+		go job.run(body.Books, stop, refresh)
 		writeJSON(w, 200, job.status())
 	default:
 		writeJSON(w, 404, map[string]string{"error": "not found"})

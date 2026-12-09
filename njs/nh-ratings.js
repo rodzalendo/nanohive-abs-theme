@@ -1,4 +1,4 @@
-/* NanoHive ABS - Server-wide Ratings API  v1.28.0  (nginx njs module)
+/* NanoHive ABS - Server-wide Ratings API  v1.29.0  (nginx njs module)
 
    A tiny JSON API that lets every user of this server rate books (stars +
    short review, Plex-style) and see everyone else's ratings. Runs entirely
@@ -1211,7 +1211,9 @@ function writeCommunity(store) {
 function cleanCommunityEntry(v) {
   if (!v || typeof v !== 'object') return null;
   const out = { at: Number(v.at) || Date.now() };
-  if (v.miss) { out.miss = 1; return out; }
+  // an admin's "Not on Goodreads" (#41) keeps its manual flag: without it the
+  // miss was retried six hours later and could land on a wrong book again
+  if (v.miss) { out.miss = 1; if (v.manual) out.manual = 1; return out; }
   const rating = Number(v.r), count = Number(v.n);
   if (!(rating >= 0 && rating <= 5) || !(count >= 0) || Math.floor(count) !== count) return null;
   out.r = Math.round(rating * 100) / 100;
@@ -1333,8 +1335,21 @@ async function communitySync(r) {
       ids.forEach(function (id) {
         if (!ITEM_ID_RE.test(id)) return;
         const cur = store.items[id];
+        const got = items[id] || {};
+        // A refresh run (#40) brings new numbers for a match we already have:
+        // only r/n/at change, and only while the book is still matched to the
+        // same Goodreads id (a hand-picked match included). Never a new entry.
+        if (got.refresh) {
+          const rating = Number(got.r), count = Number(got.n);
+          if (cur && typeof cur.r === 'number' && cur.key != null && String(cur.key) === String(got.key) &&
+              rating >= 0 && rating <= 5 && count >= 0 && Math.floor(count) === count) {
+            cur.r = Math.round(rating * 100) / 100; cur.n = count; cur.at = Number(got.at) || Date.now();
+            pulled++;
+          }
+          return;
+        }
         if (cur && cur.manual) return;
-        const entry = cleanCommunityEntry(items[id]);
+        const entry = cleanCommunityEntry(got);
         if (entry) { store.items[id] = entry; pulled++; }
       });
       const next = Number(j.next) || cursor;

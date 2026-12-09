@@ -1,4 +1,4 @@
-/* NanoHive ABS - Book Details Redesign  v1.61.0  (injected build) */
+/* NanoHive ABS - Book Details Redesign  v1.63.0  (injected build) */
 
 (function () {
   'use strict';
@@ -532,6 +532,8 @@
     .nh-rt-cm-pn { color: #a99f8f; font-size: 0.8rem; }
     .nh-rt-cm-pick { width: 100%; max-height: 360px; overflow-y: auto; scrollbar-gutter: stable; padding-right: 14px; box-sizing: border-box; font-size: 0.84rem; color: #d8cfc2; }
     .nh-rt-cm-pick > .nh-rt-cm-fix { display: inline-block; margin-bottom: 4px; }
+    .nh-rt-cm-pick > .nh-rt-cm-prow { margin: 0 0 8px; }
+    .nh-rt-cm-gone { font-style: italic; }
     .nh-rt-cm-fix { background: none; border: none; color: #8a8075; cursor: pointer; font-size: 0.78rem; text-decoration: none; padding: 0; font-family: inherit; }
     .nh-rt-cm-fix:hover { color: var(--nh-amber, #e0c27a); }
     .nh-rt-cm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.05); }
@@ -717,10 +719,12 @@
       cell.appendChild(l);
       return cell;
     };
-    // readOnly date inputs render without the browser's calendar glyph, so each
-    // one is wrapped with our own accent icon (core.js .nh-date-wrap) - the cue
-    // that the field opens a picker.
+    // enhancements.js nhDateWrap: a box you can type a date into plus our
+    // calendar, over the hidden date input whose change event saves (#43). The
+    // fallback is the old read-only field with our accent icon.
     const wrapDate = (inp) => {
+      if (window.__nhDateWrap) return window.__nhDateWrap(inp);
+      inp.readOnly = true;
       const w = document.createElement('span'); w.className = 'nh-date-wrap';
       w.appendChild(inp);
       const ic = document.createElement('span'); ic.className = 'nh-date-ico';
@@ -1406,8 +1410,16 @@
   function nhCmMeta(itemId) {
     return fetch('/api/items/' + itemId, { headers: nhRtHeaders(false) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((it) => { const md = (it && it.media && it.media.metadata) || {}; return { title: md.title || '', author: (md.authors && md.authors[0] && md.authors[0].name) || md.authorName || '', isbn: md.isbn || '' }; });
+      .then((it) => {
+        const md = (it && it.media && it.media.metadata) || {};
+        // the series rides along for the "Title (Series)" search form (#36)
+        const series = (md.series && md.series[0] && md.series[0].name) || (window.__nhCmSeriesOf ? window.__nhCmSeriesOf(md.seriesName) : '');
+        return { title: md.title || '', author: (md.authors && md.authors[0] && md.authors[0].name) || md.authorName || '', isbn: md.isbn || '', series: series || '' };
+      });
   }
+  // What the line says while there is no score: a miss the admin marked
+  // "Not on Goodreads" (#41) is 'gone', a miss found by a lookup is 'miss'.
+  function nhCmMissState(e) { return (e && e.miss) ? (e.manual ? 'gone' : 'miss') : null; }
   function nhCmWidget(render) {
     // state: what the line says while there is no score: 'looking' during the
     // lookup, 'miss' when Goodreads had nothing, 'err' when the helper failed.
@@ -1424,7 +1436,7 @@
           const e = j && j.items && j.items[itemId];
           W.entry = e || null;
           if (W.entry && typeof W.entry.r === 'number') { W.state = null; render(); return; }
-          W.state = (e && e.miss) ? 'miss' : null;
+          W.state = nhCmMissState(e);
           if (!W.auto(itemId, e)) render();
         }).catch(() => {});
     };
@@ -1465,12 +1477,14 @@
       const admin = !!(me && me.admin) && !(window.__nhCmOff && window.__nhCmOff());
       const st = has ? null : W.state;
       if (!has && !admin && !st) return false;
+      // "Not on Goodreads" is the admin's call (#41): readers see nothing at all
+      if (st === 'gone' && !admin) return false;
       const line = document.createElement('div');
       line.className = 'nh-rt-cm';
       if (st) {
         // everyone sees what is going on: looking, nothing found, helper down
         const s = document.createElement('span'); s.className = 'nh-rt-cm-state nh-rt-cm-' + st;
-        s.textContent = st === 'looking' ? (P().cmLooking || 'Looking on Goodreads…') : st === 'miss' ? (P().cmNoMatchYet || 'No Goodreads match found') : (P().cmGrErr || 'Goodreads not reachable, will try again');
+        s.textContent = st === 'looking' ? (P().cmLooking || 'Looking on Goodreads…') : st === 'miss' ? (P().cmNoMatchYet || 'No Goodreads match found') : st === 'gone' ? (P().cmNotGr || 'Not on Goodreads') : (P().cmGrErr || 'Goodreads not reachable, will try again');
         line.appendChild(s);
       }
       if (has) {
@@ -1505,7 +1519,7 @@
         const a = document.createElement('a'); a.className = 'nh-rt-cm-src'; a.href = e.url || '#'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (P().cmOpen || 'Open on Goodreads') + ' ↗'; pop.appendChild(a);
       } else {
         const t = document.createElement('div'); t.className = 'nh-rt-cm-pn';
-        t.textContent = W.state === 'looking' ? (P().cmLooking || 'Looking on Goodreads…') : W.state === 'err' ? (P().cmGrErr || 'Goodreads not reachable, will try again') : (P().cmNone || 'No match');
+        t.textContent = W.state === 'looking' ? (P().cmLooking || 'Looking on Goodreads…') : W.state === 'err' ? (P().cmGrErr || 'Goodreads not reachable, will try again') : W.state === 'gone' ? (P().cmNotGr || 'Not on Goodreads') : (P().cmNone || 'No match');
         pop.appendChild(t);
       }
       if (admin) {
@@ -1524,9 +1538,28 @@
         fix.textContent = has ? (P().cmWrong || 'Wrong book?') : (P().cmFind || 'Find a community rating…');
         fix.addEventListener('click', () => { W.pick = 'loading'; render(); W.search(''); });
         row.appendChild(fix);
+        // #41: the book simply is not on Goodreads (a web serial chapter, a
+        // home recording). Clears a wrong match too; scans leave it alone.
+        if (W.state !== 'gone') row.appendChild(W.notGrBtn());
         pop.appendChild(row);
       }
       return pop;
+    };
+    W.notGrBtn = () => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'nh-rt-btn nh-rt-cm-use nh-rt-cm-notgr';
+      b.textContent = P().cmNotGr || 'Not on Goodreads';
+      b.addEventListener('click', () => W.save({ miss: 1, manual: 1, at: Date.now() }));
+      return b;
+    };
+    // One book by its Goodreads id: a pasted link in the search box (#36).
+    W.byId = (gid) => {
+      const id = W.id;
+      if (!id || W.busy || typeof window.__nhCmById !== 'function') return;
+      W.busy = true;
+      window.__nhCmById(gid)
+        .then((list) => { W.busy = false; if (W.id !== id) return; W.pick = list || []; render(); })
+        .catch(() => { W.busy = false; if (W.id === id) { W.pick = []; render(); } });
     };
     // Candidates for this book; `custom` is the admin's own search text.
     W.search = (custom) => {
@@ -1543,24 +1576,30 @@
       const body = { set: {} };
       body.set[id] = entry;
       return fetch('/_nh/api/community-admin', { method: 'POST', headers: nhRtHeaders(true), credentials: 'include', body: JSON.stringify(body) })
-        .then((r) => { if (r.ok && W.id === id) { W.entry = entry; W.pick = null; if (!keepOpen) W.qOpen = false; render(); } });
+        .then((r) => { if (r.ok && W.id === id) { W.entry = entry; W.state = (typeof entry.r === 'number') ? null : nhCmMissState(entry); W.pick = null; if (!keepOpen) W.qOpen = false; render(); } });
     };
     W.picker = (T) => {
       const box = document.createElement('div');
       box.className = 'nh-rt-cm-pick';
       // Your own search text, for titles our guesses get wrong ("Minecraft 11 - Castle Redstone").
       const sf = document.createElement('div'); sf.className = 'nh-rt-cm-sf';
-      const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'nh-rt-cm-si'; inp.value = W.query || ''; inp.placeholder = P().cmSearchPh || 'Search Goodreads…';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'nh-rt-cm-si'; inp.value = W.query || ''; inp.placeholder = P().cmSearchPh2 || 'Title, or paste a Goodreads link';
       inp.setAttribute('autocomplete', 'off'); inp.setAttribute('data-lpignore', 'true'); inp.setAttribute('data-1p-ignore', ''); inp.setAttribute('data-bwignore', '');
-      const go = () => { const v = inp.value.trim(); if (!v) return; W.query = v; W.pick = 'loading'; render(); W.search(v); };
+      // A Goodreads link (or its number) opens that exact book (#36).
+      const go = () => {
+        const v = inp.value.trim(); if (!v) return;
+        W.query = v; W.pick = 'loading'; render();
+        const gid = window.__nhCmGoodreadsId ? window.__nhCmGoodreadsId(v) : '';
+        if (gid) W.byId(gid); else W.search(v);
+      };
       inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } });
       const gb = document.createElement('button'); gb.type = 'button'; gb.className = 'nh-rt-btn nh-rt-cm-use'; gb.textContent = '🔍'; gb.title = P().cmSearchPh || 'Search Goodreads…'; gb.addEventListener('click', go);
       sf.appendChild(inp); sf.appendChild(gb); box.appendChild(sf);
       if (W.pick === 'loading') { const l = document.createElement('div'); l.className = 'nh-rt-cm-pn'; l.textContent = '…'; box.appendChild(l); return box; }
-      const none = document.createElement('button');
-      none.type = 'button'; none.className = 'nh-rt-cm-fix'; none.textContent = P().cmNone || 'No match';
-      none.addEventListener('click', () => W.save({ miss: 1, manual: 1, at: Date.now() }));
-      box.appendChild(none);
+      // #41: was a small "No match" that read like a status, not a choice
+      const nrow = document.createElement('div'); nrow.className = 'nh-rt-cm-prow';
+      nrow.appendChild(W.notGrBtn());
+      box.appendChild(nrow);
       if (!W.pick.length) { const l = document.createElement('div'); l.className = 'nh-rt-cm-pn'; l.textContent = P().cmNone || 'No match'; box.appendChild(l); }
       W.pick.forEach((c) => {
         const row = document.createElement('div'); row.className = 'nh-rt-cm-row';
@@ -1579,13 +1618,18 @@
       });
       return box;
     };
-    // Same Goodreads id, fresh numbers; everything else (manual pick included) kept.
+    // Same Goodreads id, fresh numbers; everything else (manual pick included)
+    // kept. Read straight by the id now (#40): searching by title again could
+    // not find a book picked by hand, and the button quietly did nothing.
+    // A stock abs-tract without that route still goes through the search.
     W.refresh = (e) => {
       const id = W.id;
       if (!id || W.refreshing || typeof window.__nhCmCandidates !== 'function') return;
       W.refreshing = true; render();
-      nhCmMeta(id)
-        .then((meta) => window.__nhCmCandidates(meta))
+      const bySearch = () => nhCmMeta(id).then((meta) => window.__nhCmCandidates(meta));
+      const direct = (/^\d{1,12}$/.test(String(e.key || '')) && typeof window.__nhCmById === 'function') ? window.__nhCmById(String(e.key)) : Promise.resolve(null);
+      direct
+        .then((list) => (list === null ? bySearch() : list))
         .then((list) => {
           const same = (list || []).find((c) => c.key && c.key === e.key && c.r != null && c.n > 0);
           if (!same) return null;
@@ -1718,8 +1762,17 @@
               const desktop = window.matchMedia('(min-width: 1024px)').matches;
               if (desktop && leftColumn) {
                   if (metadataContainer.parentNode !== leftColumn) leftColumn.appendChild(metadataContainer);
-              } else if (metadataContainer.parentNode !== descriptionEl.parentNode || metadataContainer.nextElementSibling !== descriptionEl) {
-                  descriptionEl.parentNode.insertBefore(metadataContainer, descriptionEl);
+              } else {
+                  // Our own blocks ride directly under it (dates, report link), so
+                  // "right above the description" skips over them. Checking the raw
+                  // next sibling made this and nhBdDates swap places about 40 times a
+                  // second on phones and tablets, rebuilding the date fields under
+                  // your finger (found testing #43).
+                  let nx = metadataContainer.nextElementSibling;
+                  while (nx && (nx.id === 'nh-bd-dates' || nx.id === 'nh-rp-link')) nx = nx.nextElementSibling;
+                  if (metadataContainer.parentNode !== descriptionEl.parentNode || nx !== descriptionEl) {
+                      descriptionEl.parentNode.insertBefore(metadataContainer, descriptionEl);
+                  }
               }
           }
 

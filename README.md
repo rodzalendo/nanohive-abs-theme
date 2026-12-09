@@ -40,7 +40,9 @@ Web only (the mobile apps keep working through it, just unthemed).
 **Finding things**
 - Search all libraries at once
 - One Filter & sort panel instead of ABS's two dropdowns: multi-level sort, stackable filters
-  (genre, author, narrator, tag, year, progress, format, rating...), active choices as chips
+  (genre, author, narrator, tag, year, progress, format, tracks, missing info, rating...),
+  active choices as chips. Click a ticked value again to flip it to "not" (no ebook, not
+  Fantasy, not finished)
 - "Whose ratings": sort and filter by one person's stars instead of the average
 - Per-user start page; the old menus are one toggle away if you miss them
 
@@ -182,9 +184,15 @@ these same steps. Step by step:
    it. Results land as they come in. While a book is being looked up its page says so, and a
    book Goodreads does not know says "No Goodreads match found".
    The small "?" next to a score shows which Goodreads book it came from; admins can change
-   the match right there, type their own search text, or refresh the numbers. The same line
-   sits in Audiobookshelf's Edit details window, so you can fix matches book after book with
-   its Next arrow. The switch on the card turns the whole thing off for everyone.
+   the match right there (type a search, or paste a Goodreads link), mark a book "Not on
+   Goodreads", or refresh the numbers. The same line sits in Audiobookshelf's Edit details
+   window, so you can fix matches book after book with its Next arrow. The switch on the card
+   turns the whole thing off for everyone.
+
+4. Scores move as more people rate a book. "Refresh numbers" on the card re-reads the score
+   of every book that already has a match, without matching it again, so your own picks
+   stay. It can also run by itself every month or every 3 months, for the whole library or
+   only books added in the last year.
 
 No account, no API key, nothing else to set up. The helper is
 [abs-tract](https://github.com/ahobsonsayers/abs-tract) (MIT) with a small patch that adds the
@@ -209,6 +217,9 @@ kills all of it at the container level.
 **Security**: every API call is validated against ABS with the caller's own login token, so
 nobody can rate or write as someone else. Admin-only writes are proven by replaying the token
 against an admin-only ABS endpoint. ABS itself is never written to.
+
+**Building an app?** It can read and write NanoHive ratings with the login it already has,
+see [docs/API.md](docs/API.md).
 
 **What's public**: things the page needs before login (logo, series covers and descriptions,
 profile photos, server defaults) are served without auth. Ratings, reviews, stats, reports and

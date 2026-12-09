@@ -1,4 +1,4 @@
-/* NanoHive ABS - Core Theme & Player  v3.139.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.141.0  (injected build) */
 
 (function () {
   'use strict';
@@ -1487,6 +1487,11 @@ body.nh-ff-active #toolbar .nh-ff-nat { display: none !important; }
 #nh-ff-pop .nh-ff-val input { flex: none; width: 14px; height: 14px; accent-color: var(--nh-amber, #e0c27a); cursor: pointer; }
 #nh-ff-pop .nh-ff-vlbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--nh-text-2, #cfc6b8); }
 #nh-ff-pop .nh-ff-vn { flex: none; font-size: 0.7rem; color: var(--nh-muted-2, #9a9085); font-variant-numeric: tabular-nums; }
+/* #39: a value turned into "not X" (second click): rose tick and words, so it never reads as a plain tick */
+#nh-ff-pop .nh-ff-val-not input { accent-color: #d27a6a; }
+#toolbar .nh-ff-chip.nh-ff-chip-not span { color: #e8a596; }
+#nh-ff-pop .nh-ff-val-not .nh-ff-vlbl { color: #e8a596; }
+#nh-ff-pop .nh-ff-tip { margin: 2px 0 8px; font-size: 0.72rem; color: var(--nh-muted-2, #9a9085); }
 #nh-ff-pop .nh-ff-more { margin-top: 4px; padding: 4px 0; border: none; background: none; color: var(--nh-amber, #e0c27a); font-family: inherit; font-size: 0.75rem; cursor: pointer; }
 #nh-ff-pop .nh-ff-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 11px 18px; border-top: 1px solid var(--nh-hairline, rgba(255,255,255,0.08)); background: var(--nh-canvas, #181512); }
 #nh-ff-pop .nh-ff-info { flex: 1 1 auto; font-size: 0.76rem; color: var(--nh-muted-2, #9a9085); font-variant-numeric: tabular-nums; }
@@ -2277,7 +2282,24 @@ body.nh-lf-none #bookshelf > *:not(#nh-lf-none) { display: none !important; }
   backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%);
   box-shadow: 0 18px 50px rgba(0,0,0,0.55); font-family: var(--nh-sans, system-ui); }
 .nh-dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.nh-dp-month { font-family: var(--nh-serif), 'Spectral', serif; font-size: 0.98rem; color: var(--nh-text-1, #f4eee2); text-transform: capitalize; }
+/* #43: month and year in the title are buttons (month grid, year grid) */
+.nh-dp-labs { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.nh-dp-lab, .nh-dp-span { font-family: var(--nh-serif), 'Spectral', serif; font-size: 0.98rem; color: var(--nh-text-1, #f4eee2); text-transform: capitalize; padding: 4px 7px; border-radius: 8px; white-space: nowrap; }
+.nh-dp-lab { background: none; border: none; cursor: pointer; transition: background .12s, color .12s; }
+.nh-dp-lab:hover { background: rgba(255,255,255,0.09); color: var(--nh-amber, #e0c27a); }
+.nh-dp-nav:disabled { opacity: 0.35; cursor: default; }
+.nh-dp-nav:disabled:hover { background: rgba(255,255,255,0.05); border-color: var(--nh-ctl-bd, rgba(255,255,255,0.14)); }
+/* 4 rows of 3, as tall as the day grid so the popover never jumps */
+.nh-dp-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 6px; min-height: 231px; }
+.nh-dp-cell { background: none; border: none; border-radius: 10px; font-family: inherit; font-size: 0.86rem; color: var(--nh-text-2, #d8cfc2); cursor: pointer; text-transform: capitalize; transition: background .12s; }
+.nh-dp-cell:hover { background: rgba(255,255,255,0.09); }
+.nh-dp-cell.nh-dp-today { box-shadow: inset 0 0 0 1px rgba(224,194,122,0.55); }
+.nh-dp-cell.nh-dp-sel, .nh-dp-cell.nh-dp-sel:hover { background: var(--nh-amber, #e0c27a); color: #14110d; font-weight: 700; }
+/* the typeable box in front of each hidden date input */
+input.nh-dp-txt { cursor: text; }
+input.nh-dp-txt[readonly] { cursor: pointer; caret-color: transparent; }
+input.nh-dp-txt.nh-dp-bad, input.nh-dp-txt.nh-dp-bad:focus { border-color: #d27a6a; }
+.nh-date-wrap:has(> input.nh-ys-saving) > .nh-dp-txt, .nh-date-wrap:has(> input.nh-bd-dt-saving) > .nh-dp-txt { opacity: 0.5; }
 .nh-dp-nav { background: rgba(255,255,255,0.05); border: 1px solid var(--nh-ctl-bd, rgba(255,255,255,0.14)); border-radius: 9px; color: var(--nh-text-2, #d8cfc2); width: 30px; height: 30px; font-size: 1rem; line-height: 1; cursor: pointer; transition: background .15s, border-color .15s; }
 .nh-dp-nav:hover { background: rgba(255,255,255,0.10); border-color: var(--nh-amber, #e0c27a); }
 .nh-dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }

@@ -143,6 +143,38 @@ func titleVariants(t string, forQuery bool) []string {
 	return out
 }
 
+// queryForms is what a lookup asks Goodreads, in order: the full title and
+// its strong parts, then "Title (Series)" (#36: Goodreads titles carry the
+// series in brackets, and a short title on its own can drown in unrelated
+// books; the reporter found "First of My Kind (First of My Kind)" works),
+// then the two-word stub and the weak parts. Mirrors nhCmQueryForms.
+func queryForms(title, series string) []string {
+	all := titleVariants(title, true)
+	series = strings.TrimSpace(series)
+	head := titleVariants(title, false)
+	if series == "" || len(head) == 0 {
+		return all
+	}
+	main := head[0]
+	if len(head) > 1 {
+		main = head[1]
+	}
+	out := append([]string{}, head...)
+	add := func(v string) {
+		for _, x := range out {
+			if x == v {
+				return
+			}
+		}
+		out = append(out, v)
+	}
+	add(main + " (" + series + ")")
+	for _, v := range all[len(head):] {
+		add(v)
+	}
+	return out
+}
+
 func bareTitle(t string) string {
 	s := strings.TrimSpace(t)
 	for {

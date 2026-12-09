@@ -1,7 +1,8 @@
 package main
 
 // NanoHive build of abs-tract: the stock router plus /goodreads/ratings, a
-// lean lookup for community scores. ONE Goodreads call per request, calls
+// lean lookup for community scores, and /goodreads/book (one book by its
+// id). ONE Goodreads call per request, calls
 // serialised and spaced ~1.1s apart (the shared read-only key is rate
 // limited), three attempts. The stock /goodreads/search stays for
 // Audiobookshelf's metadata matching.
@@ -66,11 +67,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// searchWithGate is the one door to Goodreads: calls spaced ~1.1s apart across
-// every caller (the shared key is rate limited), three attempts, and the gate
-// is released during retry sleeps so nobody waits behind someone's bad luck.
-func searchWithGate(parent context.Context, query, field string) ([]goodreads.WorkHit, error) {
-	var works []goodreads.WorkHit
+// gated is the one door to Goodreads: calls spaced ~1.1s apart across every
+// caller (the shared key is rate limited), three attempts, and the gate is
+// released during retry sleeps so nobody waits behind someone's bad luck.
+// A 404 is an answer, not a hiccup: no retry.
+func gated(parent context.Context, what string, call func(ctx context.Context) error) error {
 	var err error
 	for attempt := 0; attempt < 3; attempt++ {
 		gate.Lock()
@@ -78,24 +79,97 @@ func searchWithGate(parent context.Context, query, field string) ([]goodreads.Wo
 			time.Sleep(wait)
 		}
 		ctx, cancel := context.WithTimeout(parent, 8*time.Second)
-		works, err = goodreads.DefaultClient.SearchWorks(ctx, query, field)
+		err = call(ctx)
 		cancel()
 		lastCall = time.Now()
 		gate.Unlock()
 		if err == nil {
-			return works, nil
+			return nil
 		}
-		log.Printf("goodreads: attempt %d failed for %q: %v", attempt+1, query, err)
-		if parent.Err() != nil {
-			return nil, err
+		log.Printf("goodreads: attempt %d failed for %q: %v", attempt+1, what, err)
+		if parent.Err() != nil || isNotFound(err) {
+			return err
 		}
 		select {
 		case <-parent.Done():
-			return nil, parent.Err()
+			return parent.Err()
 		case <-time.After(time.Duration(1+attempt) * 1500 * time.Millisecond):
 		}
 	}
-	return nil, err
+	return err
+}
+
+func isNotFound(err error) bool {
+	return err != nil && strings.HasPrefix(err.Error(), "404")
+}
+
+func searchWithGate(parent context.Context, query, field string) ([]goodreads.WorkHit, error) {
+	var works []goodreads.WorkHit
+	err := gated(parent, query, func(ctx context.Context) error {
+		var e error
+		works, e = goodreads.DefaultClient.SearchWorks(ctx, query, field)
+		return e
+	})
+	if err != nil {
+		return nil, err
+	}
+	return works, nil
+}
+
+// bookWithGate reads ONE book by its Goodreads id (#36 pasted links, #40
+// refreshing numbers without searching again). found=false when Goodreads
+// does not know the id (any more).
+func bookWithGate(parent context.Context, id string) (hit ratingHit, found bool, err error) {
+	var b goodreads.BookHit
+	err = gated(parent, "book "+id, func(ctx context.Context) error {
+		var e error
+		b, e = goodreads.DefaultClient.BookById(ctx, id)
+		return e
+	})
+	if isNotFound(err) {
+		return ratingHit{}, false, nil
+	}
+	if err != nil {
+		return ratingHit{}, false, err
+	}
+	bid := b.Id
+	if bid == "" {
+		bid = id
+	}
+	hit = ratingHit{
+		GoodreadsId:            bid,
+		GoodreadsUrl:           "https://www.goodreads.com/book/show/" + bid,
+		Title:                  b.Title,
+		Author:                 b.Author,
+		Cover:                  b.ImageUrl,
+		PublishedYear:          b.PublishedYear,
+		GoodreadsAverageRating: b.AverageRating,
+		GoodreadsRatingsCount:  b.RatingsCount,
+	}
+	return hit, true, nil
+}
+
+var goodreadsIdRe = regexp.MustCompile(`^[0-9]{1,12}$`)
+
+// /goodreads/book?id=<goodreads id>: one book, same shape as /ratings. An
+// unknown id answers 200 with no matches (a 404 here would read as "helper
+// not set up" on the theme's side).
+func bookHandler(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if !goodreadsIdRe.MatchString(id) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id must be a Goodreads book number"})
+		return
+	}
+	hit, found, err := bookWithGate(r.Context(), id)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "goodreads did not answer"})
+		return
+	}
+	hits := []ratingHit{}
+	if found {
+		hits = append(hits, hit)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"matches": hits})
 }
 
 func ratingsHandler(w http.ResponseWriter, r *http.Request) {
@@ -150,11 +224,12 @@ func main() {
 	job.restore()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/goodreads/ratings", ratingsHandler)
+	mux.HandleFunc("/goodreads/book", bookHandler)
 	mux.HandleFunc("/goodreads/scan", scanHandler)
 	mux.HandleFunc("/goodreads/scan/", scanHandler)
 	mux.Handle("/", router)
 
-	log.Printf("Server listening on %s (with /goodreads/ratings and /goodreads/scan)\n", serverAddress)
+	log.Printf("Server listening on %s (with /goodreads/ratings, /goodreads/book and /goodreads/scan)\n", serverAddress)
 	err = http.ListenAndServe(serverAddress, mux)
 	if err != nil {
 		log.Fatalf("Server exited with error: %s", err)
