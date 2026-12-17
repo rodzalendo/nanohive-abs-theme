@@ -1,4 +1,4 @@
-/* NanoHive ABS - JS Enhancements  v6.249.0  (injected build) */
+/* NanoHive ABS - JS Enhancements  v6.250.0  (injected build) */
 
 (function () {
   'use strict';
@@ -5190,6 +5190,48 @@
     }
   }
 
+  // Where our Recent Series row lives. Before ABS's own (hidden) Recent Series
+  // row when there is one. ABS only sends that shelf when series were added
+  // lately, though (Pawel's 1,800-book library has none), and the row used to be
+  // appended to #bookshelf then: AFTER the whole list of rows, under the list's
+  // 6em bottom margin (a ~105px gap, 2.8.2), and out of reach of the home
+  // section order, which only sees the list's own children. Now it goes into the
+  // list where ABS would have put it, right after Recently Added, or at the end
+  // of the list. Moves only when it is not already there, so ticks stay quiet.
+  function nhRsPlace(row) {
+    const nativeRow = findNativeRecentSeriesRow();
+    if (nativeRow && nativeRow.parentNode) {
+      if (row.nextElementSibling !== nativeRow) nativeRow.parentNode.insertBefore(row, nativeRow);
+      return true;
+    }
+    const host = nhHomeRowHost();
+    if (!host) {
+      if (row.parentNode) return true;
+      const bs = document.getElementById('bookshelf');
+      if (!bs) return false;
+      bs.appendChild(row);
+      return true;
+    }
+    // ABS's own spot for it: after Recently Added, else after the continue rows.
+    // A fixed anchor also keeps it from swapping places with our Rate / Mark
+    // finished rows, which are appended at the end of the list as they load.
+    const idOf = (el) => nhShelfId(el) || nhShelfId(el.querySelector && el.querySelector('.bookshelf-row'));
+    const kids = Array.prototype.filter.call(host.children, (el) => el !== row);
+    let anchor = null;
+    for (const k of ['recently-added', 'continue-series', 'continue-reading', 'continue-listening']) {
+      anchor = kids.find((el) => idOf(el) === k) || null;
+      if (anchor) break;
+    }
+    if (anchor) {
+      if (row.previousElementSibling !== anchor) host.insertBefore(row, anchor.nextSibling);
+    } else {
+      const ours = kids.find((el) => /^nh-(rate|mark)-finished-row$/.test(el.id));
+      if (ours) { if (row.nextElementSibling !== ours) host.insertBefore(row, ours); }
+      else if (row.parentNode !== host) host.appendChild(row);
+    }
+    return true;
+  }
+
   async function manageRecentSeries() {
     try {
       const homeOk = /\/library\/[^/]+\/?$/.test(window.location.pathname);
@@ -5213,14 +5255,13 @@
       if (nhRecentSeries.loading || !nhRecentSeries.data || !nhRecentSeries.data.length) return;
 
       if (document.getElementById('nh-recent-series-row')) {
-        // Row already built. Re-park it before the (hidden) native Recent Series
-        // row every cycle so it never strands at the bottom when the native row
-        // mounts late, and re-copy padding to track ABS's cover-size slider zoom.
+        // Row already built. Re-park it every cycle (before the hidden native
+        // Recent Series row, or into the row list, see nhRsPlace) so it never
+        // strands at the bottom when ABS mounts its rows late, and re-copy
+        // padding to track ABS's cover-size slider zoom.
         const existing = document.getElementById('nh-recent-series-row');
         const nativeRow = findNativeRecentSeriesRow();
-        if (nativeRow && nativeRow.parentNode && existing.nextElementSibling !== nativeRow) {
-          nativeRow.parentNode.insertBefore(existing, nativeRow);
-        }
+        nhRsPlace(existing);
         try {
           const sib = nativeRow || nhShelfRows().find(r => r.id !== 'nh-recent-series-row');
           const pad = nhShelfIndent(sib);
@@ -5251,8 +5292,7 @@
       row.dataset.key = key;
       row.innerHTML = renderRecentSeriesInner(nhRecentSeries.data, libId, base);
 
-      if (nativeRow && nativeRow.parentNode) nativeRow.parentNode.insertBefore(row, nativeRow);
-      else { const bs = document.getElementById('bookshelf'); if (bs) bs.appendChild(row); else return; }
+      if (!nhRsPlace(row)) return;
 
       try {
         const sib = nativeRow || nhShelfRows().find(r => r.id !== 'nh-recent-series-row');
@@ -15064,7 +15104,7 @@
   // at-a-glance "what am I running" readout. Restore it and add the theme version.
   // Bump NH_THEME_VERSION on each release (the composite THEME_VERSION from NH_CONFIG is
   // shown on hover for exact per-file versions).
-  const NH_THEME_VERSION = 'v2.8.1';
+  const NH_THEME_VERSION = 'v2.8.2';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The
@@ -15455,6 +15495,7 @@
       const t = document.createElement('p');
       t.className = 'nh-rf-title';
       t.textContent = nhRfTitles[id] || '';
+      t.title = t.textContent; // one line now (2.8.2), the full title on hover
       a.appendChild(t);
       // The tile says what it is instead of only revealing stars under a cursor
       // that a phone does not have. Tapping anywhere on the tile opens the sheet.
@@ -15622,6 +15663,7 @@
       const t = document.createElement('p');
       t.className = 'nh-rf-title';
       t.textContent = nhRfTitles[id] || '';
+      t.title = t.textContent; // one line now (2.8.2), the full title on hover
       a.appendChild(t);
       const cta = document.createElement('p');
       cta.className = 'nh-rf-cta';
@@ -15954,6 +15996,110 @@
     want.forEach((s, i) => {
       const v = String(i + 1);
       if (s.el.style.order !== v) s.el.style.order = v;
+    });
+  }
+
+  // ---- even gaps between home rows (2.8.2) ---------------------------------
+  // Pawel: "the space between horizontal categories is not unified". ABS's own
+  // rows sit 2.75em apart: 0.5em left under the cards, a 1.5em row margin and
+  // 0.75em of header padding, where em is the card-size font (16px at the default
+  // size, 44px gap; it scales with the +/- control). Every other row type has its
+  // own insides: our Rate what you finished row had no header padding (32px above
+  // it), the author row keeps more room under its cards, the series row carried
+  // a 2.2rem margin, and a custom section order turns the list into a flex column
+  // where margins add up instead of collapsing. So nothing here guesses: per row
+  // it measures where the heading text starts below the row's top and where the
+  // lowest card ends above its bottom, and gives each row the padding-top that
+  // leaves exactly 2.75em between the cards above and the heading. Margins are
+  // zeroed by .nh-home-rhythm (core.js). Every value is relative to the row's own
+  // box, so a second pass changes nothing, and padding never wakes the DOM
+  // observer (it only watches childList).
+  const NH_RH_CARDS = '[id^="book-card-"], [id^="series-card-"], [id^="author-card-"], [id^="collection-card-"], [id^="playlist-card-"], .nh-rf-card, .nh-rs-card';
+  const nhRhCache = new WeakMap();
+  function nhRhInsets(row, box, pad) {
+    const sig = Math.round(box.width) + 'x' + Math.round(box.height - pad) + ':' + row.childElementCount;
+    const c = nhRhCache.get(row);
+    if (c && c.sig === sig && Date.now() - c.at < 3000) return c;
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.width > 0 ? r : null; };
+    const hero = row.querySelector('#nh-hero-container');
+    // heading: the row's title (ABS h2, placard h2, ours), or the hero's greeting
+    let headEl = hero ? (hero.firstElementChild || hero) : null;
+    if (!headEl) headEl = Array.prototype.find.call(row.querySelectorAll('h2'), (h) => !!vis(h)) || null;
+    // content: the lowest card, or for the hero its slides and arrows
+    let bottom = -Infinity;
+    const take = (el) => { const r = vis(el); if (r && r.bottom > bottom) bottom = r.bottom; };
+    if (hero) {
+      Array.prototype.forEach.call(hero.children, take);
+    } else {
+      const cards = row.querySelectorAll(NH_RH_CARDS);
+      for (let i = 0; i < cards.length && i < 60; i++) take(cards[i]);
+      // What a card shows can hang below its box: at small card sizes our star
+      // line under the author wraps out of ABS's card (14px at the smallest
+      // size). So the first cards are also looked inside.
+      for (let i = 0; i < cards.length && i < 12; i++) {
+        const inner = cards[i].querySelectorAll('*');
+        for (let k = 0; k < inner.length && k < 60; k++) {
+          const el = inner[k];
+          if (el.tagName === 'IMG' || (!el.children.length && el.textContent.trim())) take(el);
+        }
+      }
+      if (bottom === -Infinity) {
+        // a row type we do not know: anything that paints (text, images, covers)
+        const all = row.querySelectorAll('img, p, span, h3, div');
+        for (let i = 0; i < all.length && i < 400; i++) {
+          const el = all[i];
+          if (el.tagName === 'IMG' || (!el.children.length && el.textContent.trim())) take(el);
+        }
+      }
+    }
+    if (bottom === -Infinity) return null;
+    let headTop = box.top + pad;
+    if (headEl) { const hr = vis(headEl); if (hr) headTop = hr.top; }
+    const out = { sig, at: Date.now(), head: headTop - box.top - pad, slack: box.bottom - bottom };
+    nhRhCache.set(row, out);
+    return out;
+  }
+  function nhHomeRhythm() {
+    if (!document.body.classList.contains('nh-home') && !/\/library\/[^/]+\/?$/.test(location.pathname)) return;
+    const host = nhHomeRowHost();
+    if (!host) return;
+    if (!host.classList.contains('nh-home-rhythm')) host.classList.add('nh-home-rhythm');
+    const absRow = host.querySelector('.bookshelf-row');
+    const em = parseFloat(getComputedStyle(absRow || host).fontSize) || 16;
+    const gap = Math.round(2.75 * em);
+    // our rows' heading-to-covers spacing follows the same size (core.js)
+    if (host.style.getPropertyValue('--nh-row-em') !== em + 'px') host.style.setProperty('--nh-row-em', em + 'px');
+    // read everything, then write
+    const rows = [];
+    Array.prototype.forEach.call(host.children, (el) => {
+      if (!(el instanceof HTMLElement) || getComputedStyle(el).display === 'none') return;
+      const box = el.getBoundingClientRect();
+      if (box.height < 4) return;
+      const pad = parseFloat(el.style.paddingTop) || 0;
+      const mar = parseFloat(el.style.marginTop) || 0;
+      const ins = nhRhInsets(el, box, pad);
+      if (ins) rows.push({ el, box, pad, mar, ins });
+    });
+    rows.sort((a, b) => a.box.top - b.box.top);
+    rows.forEach((r, i) => {
+      // The first row keeps the page's own top spacing. Every other row gets
+      // padding-top for the space it needs, or, when even with none the gap
+      // would already be too big (under the welcome carousel at the smallest
+      // card size), a negative margin that pulls it up the difference.
+      let pad = '', mar = '';
+      if (i > 0) {
+        const prev = rows[i - 1];
+        // with none of our own padding or margin, the gap would be:
+        const bare = (r.box.top - r.mar + r.ins.head) - (prev.box.bottom - prev.ins.slack);
+        const need = Math.round(gap - bare);
+        pad = Math.max(0, need) + 'px';
+        if (need < 0) mar = need + 'px';
+      }
+      const off = (cur, want) => Math.abs((parseFloat(cur) || 0) - (parseFloat(want) || 0)) >= 1 || (!want && cur);
+      if (off(r.el.style.paddingTop, pad)) { r.el.style.paddingTop = pad; nhRhCache.delete(r.el); }
+      if (off(r.el.style.marginTop, mar)) {
+        if (mar) r.el.style.setProperty('margin-top', mar, 'important'); else r.el.style.removeProperty('margin-top');
+      }
     });
   }
 
@@ -16461,6 +16607,7 @@
     safe(nhForceDetailView);
     safe(nhStdShelfTitles);
     safe(nhHomeOrderApply);
+    safe(nhHomeRhythm);
     safe(nhHomeOrderSync);
     safe(nhSelectionClass);
     safe(nhHookRouter);
