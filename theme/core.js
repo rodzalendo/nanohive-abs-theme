@@ -1,4 +1,4 @@
-/* NanoHive ABS - Core Theme & Player  v3.141.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.142.0  (injected build) */
 
 (function () {
   'use strict';
@@ -37,9 +37,34 @@
     } catch (e) {}
     return origFetch.call(this, input, init);
   };
+  // ABS's own GETs the theme needs too: the library numbers ABS's Stats page
+  // asks for are the same ones our "Library at a glance" tiles show, and both
+  // went to the server (2.8.1 staging test). While ABS's request runs and for a
+  // minute after, enhancements.js picks the answer up from here (nhAbsSeen)
+  // instead of asking again. Parsed from the text, so it is our own copy.
+  const NH_ABS_SHARE = /^\/api\/libraries\/[^/]+\/stats$/;
+  window.__nhAbsShare = window.__nhAbsShare || {};
+  function nhAbsShareNote(xhr, method, url) {
+    try {
+      if (String(method).toUpperCase() !== 'GET') return;
+      const path = new URL(String(url), window.location.origin).pathname.replace(/^\/audiobookshelf(?=\/)/, '');
+      if (!NH_ABS_SHARE.test(path)) return;
+      const p = new Promise((resolve) => {
+        xhr.addEventListener('loadend', () => {
+          let j = null;
+          try {
+            if (xhr.status === 200) j = (xhr.responseType === 'json') ? xhr.response : JSON.parse(xhr.responseText);
+          } catch (e) {}
+          resolve(j && typeof j === 'object' ? j : null);
+        });
+      });
+      window.__nhAbsShare[path] = { p: p, at: Date.now() };
+    } catch (e) {}
+  }
   const origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url) {
     try { arguments[1] = bumpPersonalized(url); } catch (e) {}
+    nhAbsShareNote(this, method, arguments[1]);
     return origOpen.apply(this, arguments);
   };
   const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
