@@ -1,7 +1,11 @@
-/* NanoHive ABS - JS Enhancements  v6.250.0  (injected build) */
+/* NanoHive ABS - JS Enhancements  v6.251.0  (injected build) */
 
 (function () {
   'use strict';
+  // ABS 3 ships a new React client this build was never made for. The proxy
+  // flags it in <head> (window.__NH_ABS3) and the theme stands down, so the
+  // server keeps working as plain ABS until NanoHive 3 support lands.
+  if (window.__NH_ABS3) return;
 
   let nhHomeCover = '';
   let isInjectingHero = false;
@@ -15104,7 +15108,7 @@
   // at-a-glance "what am I running" readout. Restore it and add the theme version.
   // Bump NH_THEME_VERSION on each release (the composite THEME_VERSION from NH_CONFIG is
   // shown on hover for exact per-file versions).
-  const NH_THEME_VERSION = 'v2.8.2';
+  const NH_THEME_VERSION = 'v2.8.3';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The

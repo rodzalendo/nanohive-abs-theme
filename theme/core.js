@@ -1,7 +1,11 @@
-/* NanoHive ABS - Core Theme & Player  v3.143.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.144.0  (injected build) */
 
 (function () {
   'use strict';
+  // ABS 3 ships a new React client this build was never made for. The proxy
+  // flags it in <head> (window.__NH_ABS3) and the theme stands down, so the
+  // server keeps working as plain ABS until NanoHive 3 support lands.
+  if (window.__NH_ABS3) return;
 
   function bumpPersonalized(url) {
     try {
@@ -484,6 +488,11 @@ div.fixed.right-4.z-50 > div span.material-symbols:hover { color: var(--nh-amber
 [aria-label="Library Sidebar"], [aria-label="Config Navigation"] { background-color: var(--nh-rail) !important; border-right: 1px solid var(--nh-hairline) !important; box-shadow: none !important; height: 100%; }
 #siderail-buttons-container a, [aria-label="Config Navigation"] a { color: var(--nh-muted-2) !important; border-bottom: none !important; background-color: transparent !important; margin: 2px 6px; width: calc(100% - 12px) !important; border-radius: 12px; transition: background-color .15s, color .15s; }
 #siderail-buttons-container a { height: 4rem !important; }
+/* #45: while a player is open, stock ABS takes 160px off the rail list so it clears
+   its full-width bottom bar. Our player floats beside the rail, so that shrink only
+   turned the menu into a scroll list. Same height open or closed, and the list
+   always stops above the version footer (about 64px) under it. */
+#siderail-buttons-container, #siderail-buttons-container.player-open { max-height: calc(100vh - 128px) !important; }
 
 #siderail-buttons-container a span.material-symbols, #siderail-buttons-container a span.abs-icons, [aria-label="Config Navigation"] a span.material-symbols {
   font-size: 1.6rem !important; color: var(--nh-icon-base) !important; transition: color 0.15s ease;

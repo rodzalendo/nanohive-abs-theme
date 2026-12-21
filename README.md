@@ -7,6 +7,13 @@ per-browser setup: put it in front of your ABS server and it injects the theme i
 it serves. Nothing touches your ABS container, remove the proxy and you're back to stock.
 Web only (the mobile apps keep working through it, just unthemed).
 
+> [!IMPORTANT]
+> **On Audiobookshelf 3.0?** Update NanoHive to **2.8.3** or newer (`docker compose pull && docker compose up -d`).
+> ABS 3 ships a brand new web client that older NanoHive builds don't work with. Depending on your
+> setup, library pages and playback can fail outright. From 2.8.3 the theme notices ABS 3, pauses
+> itself and you get stock ABS that works, until NanoHive 3 support is ready. Staying on ABS 2.x?
+> Nothing changes for you.
+
 |  |  |
 |:--:|:--:|
 | ![Home](docs/main.png) | ![Book details](docs/book.png) |

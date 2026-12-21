@@ -1,7 +1,11 @@
-/* NanoHive ABS - Book Details Redesign  v1.63.0  (injected build) */
+/* NanoHive ABS - Book Details Redesign  v1.64.0  (injected build) */
 
 (function () {
   'use strict';
+  // ABS 3 ships a new React client this build was never made for. The proxy
+  // flags it in <head> (window.__NH_ABS3) and the theme stands down, so the
+  // server keeps working as plain ABS until NanoHive 3 support lands.
+  if (window.__NH_ABS3) return;
 
   // ==========================================
   // 1. CSS INJECTION (Page Layout & Cinematic BG)

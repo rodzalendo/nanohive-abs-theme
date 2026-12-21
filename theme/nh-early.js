@@ -1,4 +1,4 @@
-/* NanoHive ABS - Early Boot Shim  v1.9.0
+/* NanoHive ABS - Early Boot Shim  v1.10.0
    Runs inline in <head>, right after core.js. Applies the resolved theme
    (baked defaults merged with the user's saved overrides) before first paint,
    and paints the cached home cinematic background as soon as <body> exists,
@@ -7,6 +7,10 @@
    the DOM-dependent bits (logo, brand text, hidden shelves). */
 (function () {
   'use strict';
+  // ABS 3 ships a new React client this build was never made for. The proxy
+  // flags it in <head> (window.__NH_ABS3) and the theme stands down, so the
+  // server keeps working as plain ABS until NanoHive 3 support lands.
+  if (window.__NH_ABS3) return;
 
   // Neutral defaults. Must mirror defaultSettings in enhancements.js (visual subset).
   var DEFAULTS = { accentColor: '#e0c27a', mainFont: 'Merriweather', fontScale: 1.0, baseTheme: 'warm', logoUrl: '', colorizeLogo: false, customSeriesCards: true, cinematicBg: true };
