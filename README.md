@@ -5,7 +5,7 @@
 A reverse proxy that themes **Audiobookshelf Web** for every user. No Tampermonkey, no
 per-browser setup: put it in front of your ABS server and it injects the theme into the pages
 it serves. Nothing touches your ABS container, remove the proxy and you're back to stock.
-Web only (the mobile apps keep working through it, just unthemed).
+Mobile works too but it's not perfect :)
 
 > [!IMPORTANT]
 > **NanoHive 3.0 is out and works with Audiobookshelf 3.** Audiobookshelf 3 replaced its whole web
