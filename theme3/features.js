@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Features  v0.12.1  (injected build) */
+/* NanoHive ABS 3 - Features  v0.13.2  (injected build) */
 
 /* Everything NanoHive adds on top of ABS 3 beyond the look: the settings panel,
    ratings, the Goodreads and Hardcover integrations, the home carousel, stats,
@@ -9703,7 +9703,7 @@
     const goal = nh3GoalOf(user.id);
     if (goal) {
       const g = document.createElement('div'); g.className = 'nh-us-goal';
-      g.innerHTML = nh3Ring(goal.n, goal.g, 44) + '<span><b></b><small></small></span>';
+      g.innerHTML = '<i>' + nh3Ring(goal.n, goal.g, 44) + (goal.n >= goal.g ? NH3.icon('military_tech') : '') + '</i><div><b></b><small></small></div>';
       g.querySelector('b').textContent = panelT().goTitle.replace('{0}', new Date().getFullYear()) + ': ' + goal.n + ' / ' + goal.g;
       g.querySelector('small').textContent = nh3GoalSay(goal.n, goal.g);
       box.appendChild(g);
@@ -9736,6 +9736,10 @@
         });
         box.appendChild(ul);
       }
+    }
+    if (nh3FinOf(user.id) !== null) {
+      if (user.id === NH3.uid || nhSb.mode === 'admin') box.appendChild(nh3FinList(user.id));
+      else if (!goal) { const p = document.createElement('div'); p.className = 'nh-us-sec'; p.textContent = panelT().fnYear.replace('{0}', new Date().getFullYear()) + ': ' + nh3FinOf(user.id); box.appendChild(p); }
     }
     overlay.appendChild(bg); overlay.appendChild(box); document.body.appendChild(overlay);
   }
@@ -11383,12 +11387,18 @@
           // instead of removing it from the board.
           nhSb.users = us.filter((u) => u.isActive !== false).map((u) => ({ id: u.id, username: u.username, type: u.type, opted: !!out[u.id] }));
           nhSb.goals = (res[1] && res[1].goals) || {};
+          nhSb.fins = {};
+          Object.keys(shared).forEach((id) => { if (shared[id] && shared[id].fin) nhSb.fins[id] = shared[id].fin; });
           nhSb.fetching = false;
           // an admin can count finished books straight from ABS, so those are never behind
-          Object.keys(nhSb.goals).forEach((id) => {
-            if (id === NH3.uid || !us.find((u) => u.id === id)) return;
-            nhSharedGet('/api/users/' + id, tok).then((u) => {
-              if (u && Array.isArray(u.mediaProgress) && nhSb.goals[id]) { nhSb.goals[id].n = nh3GoalCount(u.mediaProgress); nhSb.goals[id].y = new Date().getFullYear(); }
+          nhSb.users.forEach((x) => {
+            if (x.id === NH3.uid) return;
+            nhSharedGet('/api/users/' + x.id, tok).then((u) => {
+              if (!u || !Array.isArray(u.mediaProgress)) return;
+              const f = { y: new Date().getFullYear(), n: nh3GoalCount(u.mediaProgress) };
+              nhSb.fins[x.id] = f;
+              if (nhSb.goals[x.id]) { nhSb.goals[x.id].n = f.n; nhSb.goals[x.id].y = f.y; }
+              NH3.schedule();
             }).catch(() => {});
           });
           nhSb.users.forEach((u) => {
@@ -11406,6 +11416,8 @@
             nhSb.fetching = false;
             const recs = (j && j.users) || {};
             nhSb.goals = (j && j.goals) || {};
+            nhSb.fins = {};
+            Object.keys(recs).forEach((id) => { if (recs[id] && !recs[id].out && recs[id].fin) nhSb.fins[id] = recs[id].fin; });
             // Tombstones (opted out) carry no figures, skip them outright.
             nhSb.users = Object.keys(recs).filter((id) => recs[id] && !recs[id].out).map((id) => ({ id: id, username: recs[id].user || '?' }));
             nhSb.users.forEach((u) => {
@@ -11423,7 +11435,7 @@
     const rows = nhSb.users.map((u) => ({ u: u, secs: nhSbPeriodTotal(nhSb.stats[u.id], nhSb.period) })).sort((a, b) => b.secs - a.secs);
     const loaded = nhSb.users.filter((u) => nhSb.stats[u.id]).length;
     const avSig = nhSc.avatars ? Object.keys(nhSc.avatars).sort().join('.') + ':' + (nhSc.ts || 0) : 'x';
-    const sig = nhSb.mode + '|' + nhSb.period + '|' + loaded + '|' + avSig + '|' + rows.map((r) => r.u.id + ':' + r.secs + (r.u.opted ? '!' : '') + JSON.stringify(nh3GoalOf(r.u.id))).join(',') + NH3.lang() + '|' + (nhSettings.familyStats ? 1 : 0);
+    const sig = nhSb.mode + '|' + nhSb.period + '|' + loaded + '|' + avSig + '|' + rows.map((r) => r.u.id + ':' + r.secs + (r.u.opted ? '!' : '') + JSON.stringify(nh3GoalOf(r.u.id)) + nh3FinOf(r.u.id)).join(',') + NH3.lang() + '|' + (nhSettings.familyStats ? 1 : 0);
     let card = document.getElementById('nh-scoreboard');
     // Belt and braces (Pawel saw a doubled ranking on staging): if any stray
     // copy of the board exists, an interrupted cleanup, a re-parented grid,     // keep only the one getElementById returned and drop the rest.
@@ -11491,7 +11503,7 @@
 
     // Podium, top 3 (arranged 2 · 1 · 3; #1 gold and tallest). Click → drill-down.
     const top = rows.slice(0, 3);
-    const goalIn = (list) => list.some((r) => nh3GoalOf(r.u.id));
+    const goalIn = (list) => list.some((r) => nh3GoalOf(r.u.id) || nh3FinOf(r.u.id) !== null);
     if (top.length) {
       const podium = document.createElement('div'); podium.className = 'nh-sb-podium';
       // A family board can have one or two participants; keep the podium centred
@@ -11518,7 +11530,7 @@
         const tm = document.createElement('div'); tm.className = 'nh-sb-pod-time'; tm.textContent = nhSbFmt(r.secs);
         pod.appendChild(avw); pod.appendChild(nm); pod.appendChild(tm);
         const s = document.createElement('div'); s.className = 'nh-sb-pod-sub'; s.textContent = nhSbSub(r.secs) || ' '; pod.appendChild(s);
-        if (nh3GoalOf(r.u.id)) pod.appendChild(nh3GoalChip(r.u.id));
+        if (goalIn(top)) pod.appendChild(nh3GoalChip(r.u.id));
         podium.appendChild(pod);
       });
       card.appendChild(podium);
@@ -15005,16 +15017,18 @@
     b.type = 'button';
     b.id = 'nh-goal';
     b.dataset.sig = sig;
-    b.innerHTML = nh3Ring(done, goal, 38) + '<span><b></b><small></small></span>';
+    b.innerHTML = nh3Ring(done, goal, 38) + (goal && done >= goal ? NH3.icon('military_tech') : '') + '<span><b></b><small></small></span>';
+    b.classList.toggle('nh-goal-done', !!goal && done >= goal);
+    b.title = goal ? T.goTitle.replace('{0}', new Date().getFullYear()) + ': ' + nh3GoalSay(done, goal) : '';
     b.querySelector('b').textContent = goal ? done + ' / ' + goal : String(done);
-    b.querySelector('small').textContent = goal ? T.goTitle.replace('{0}', new Date().getFullYear()) : T.goSet;
+    b.querySelector('small').textContent = !goal ? T.goSet : done >= goal ? nh3GoalSay(done, goal) : T.goTitle.replace('{0}', new Date().getFullYear());
     if (!old) b.addEventListener('click', nh3GoalSheet);
     if (b.parentElement !== line) line.appendChild(b);
   }
   function nh3GoalSay(done, goal) {
     const T = panelT(), year = new Date().getFullYear(), start = new Date(year, 0, 1), end = new Date(year + 1, 0, 1);
     const due = goal * (Date.now() - start) / (end - start), diff = Math.trunc(done - due);
-    return !goal ? T.goNone : done >= goal ? T.goDone : diff >= 1 ? T.goAhead.replace('{0}', diff) : diff <= -1 ? T.goBehind.replace('{0}', -diff) : T.goOnTrack;
+    return !goal ? T.goNone : done > goal ? T.goPast.replace('{0}', done - goal) : done === goal ? T.goDone : diff >= 1 ? T.goAhead.replace('{0}', diff) : diff <= -1 ? T.goBehind.replace('{0}', -diff) : T.goOnTrack;
   }
   // The server ranking shows everyone's goal: { g: goal, n: finished this year }, or null.
   // Our own numbers are live, the others' come with the shared stats (njs statsGoals).
@@ -15026,11 +15040,69 @@
     const x = nhSb.goals && nhSb.goals[id];
     return x && x.g > 0 && x.n >= 0 && x.y === new Date().getFullYear() ? x : null;
   }
+  // Books finished this year, goal or no goal: a number, or null when we do not know.
+  function nh3FinOf(id) {
+    if (id === NH3.uid) return NH3.user ? nh3GoalCount() : null;
+    const f = nhSb.fins && nhSb.fins[id];
+    return f && f.y === new Date().getFullYear() ? f.n : null;
+  }
+  // The books behind that number, newest first. Only for yourself and for admins. A book with
+  // no listening time was ticked off by hand or by an import: ABS dates those the day it happened.
+  function nh3FinList(id) {
+    const T = panelT(), year = new Date().getFullYear(), me = id === NH3.uid, tok = nhSrToken();
+    const box = document.createElement('details');
+    box.className = 'nh3-fin';
+    box.innerHTML = '<summary><span></span><b></b>' + NH3.icon('expand_more') + '</summary><div class="nh3-fin-list"></div>';
+    box.querySelector('summary span').textContent = T.fnYear.replace('{0}', year);
+    const n0 = nh3FinOf(id);
+    box.querySelector('b').textContent = n0 === null ? '' : n0;
+    const list = box.lastChild;
+    let got = false;
+    box.addEventListener('toggle', () => {
+      if (!box.open || got) return;
+      got = true;
+      list.textContent = '\u2026';
+      Promise.all([
+        me ? NH3.me(true) : nhSharedGet('/api/users/' + id, tok),
+        nhSharedGet(me ? '/api/me/listening-stats' : '/api/users/' + id + '/listening-stats', tok)
+      ]).then((r) => {
+        const items = (r[1] && r[1].items) || {};
+        const rows = ((r[0] && r[0].mediaProgress) || []).filter((x) => x && x.isFinished && !x.episodeId && x.finishedAt && new Date(x.finishedAt).getFullYear() === year).sort((a, b) => b.finishedAt - a.finishedAt);
+        const need = rows.filter((x) => !x.displayTitle).map((x) => x.libraryItemId);
+        const names = {};
+        const wait = need.length ? NH3.post('/api/items/batch/get', { libraryItemIds: need }).then((q) => q.json()).then((j) => { ((j && j.libraryItems) || []).forEach((i) => { names[i.id] = i.media && i.media.metadata && i.media.metadata.title; }); }).catch(() => {}) : Promise.resolve();
+        return wait.then(() => {
+          list.textContent = '';
+          box.querySelector('b').textContent = rows.length;
+          rows.slice(0, 500).forEach((x) => {
+            const a = nh3BookA(x.libraryItemId, 'nh3-fin-row');
+            a.innerHTML = '<span class="nh3-fin-t"><span></span><small></small></span><span class="nh3-fin-d"></span>';
+            a.querySelector('.nh3-fin-t span').textContent = x.displayTitle || names[x.libraryItemId] || '-';
+            const secs = (items[x.libraryItemId] && items[x.libraryItemId].timeListening) || 0, sm = a.querySelector('small');
+            if (secs >= 60) sm.textContent = nhSbFmt(secs); else if (!(x.ebookProgress > 0)) sm.textContent = T.fnMarked; // read in the reader: no time to show
+            let d = '';
+            try { d = new Date(x.finishedAt).toLocaleDateString(NH3.lang(), { day: 'numeric', month: 'short' }); } catch (e) { d = new Date(x.finishedAt).toLocaleDateString(); }
+            a.lastChild.textContent = d;
+            a.addEventListener('click', () => { const m = box.closest('.nh3-modal, #nh-us-modal'); if (m) setTimeout(() => m.remove(), 0); });
+            list.appendChild(a);
+          });
+        });
+      }).catch(() => { got = false; list.textContent = ''; box.open = false; });
+    });
+    return box;
+  }
+
   function nh3GoalChip(id) {
     const x = nh3GoalOf(id), s = document.createElement('span');
     s.className = 'nh-sb-goal';
-    if (!x) return s;
-    s.innerHTML = nh3Ring(x.n, x.g, 18) + '<b></b>';
+    if (!x) {
+      const f = nh3FinOf(id);
+      if (f === null) return s;
+      s.innerHTML = NH3.icon('check_circle') + '<b></b>';
+      s.title = s.querySelector('b').textContent = panelT().fnYear.replace('{0}', new Date().getFullYear()) + ': ' + f;
+      return s;
+    }
+    s.innerHTML = (x.n >= x.g ? NH3.icon('military_tech') : nh3Ring(x.n, x.g, 18)) + '<b></b>';
     s.querySelector('b').textContent = x.n + ' / ' + x.g;
     s.classList.toggle('nh-sb-goal-done', x.n >= x.g);
     s.title = panelT().goTitle.replace('{0}', new Date().getFullYear()) + ': ' + nh3GoalSay(x.n, x.g);
@@ -15040,7 +15112,7 @@
   // stats every few hours anyway, this is for the days a book gets finished).
   const nh3Fin = { busy: false, tried: 0 };
   function nh3FinSync() {
-    if (!NH3.user || !NH3.uid || nhSettings.familyStats !== true || !(parseInt(nhSettings.yearGoal, 10) > 0) || nh3Fin.busy || nh3Fin.tried > 5) return;
+    if (!NH3.user || !NH3.uid || nhSettings.familyStats !== true || nh3Fin.busy || nh3Fin.tried > 5) return;
     const fin = { y: new Date().getFullYear(), n: nh3GoalCount() }, key = 'nh-fs-fin:' + NH3.uid, sig = fin.y + ':' + fin.n;
     try { if (localStorage.getItem(key) === sig) return; } catch (e) { return; }
     nh3Fin.busy = true;
@@ -15062,13 +15134,16 @@
     box.querySelector('.nh3-go-hint').textContent = T.goBooks;
     const draw = () => {
       box.querySelector('.nh3-go-ring').innerHTML = nh3Ring(done, goal, 132) + '<b>' + done + '</b>';
-      box.querySelector('.nh3-go-say').textContent = nh3GoalSay(done, goal);
+      box.querySelector('.nh3-go-say').innerHTML = (goal && done >= goal ? NH3.icon('military_tech') : '') + '<span></span>';
+      box.querySelector('.nh3-go-say').lastChild.textContent = nh3GoalSay(done, goal);
+      box.querySelector('.nh3-go-say').classList.toggle('nh-goal-done', !!goal && done >= goal);
     };
     const set = (v, keep) => {
       goal = Math.max(0, Math.min(999, parseInt(v, 10) || 0));
       if (!keep) inp.value = goal || '';
       nhSettings.yearGoal = goal; saveSettings(); draw(); nh3Goal();
     };
+    box.appendChild(nh3FinList(NH3.uid));
     inp.value = goal || '';
     inp.placeholder = '0';
     inp.addEventListener('input', () => set(inp.value, true));
@@ -15150,10 +15225,28 @@
       // ABS greys out the arrow that cannot move; no disc behind it
       '.mt-6e.bleed-mx > div:first-child button:disabled{background:transparent !important;}',
       '.nh-sb-goal{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:20px;font:600 .8rem/1 var(--nh-sans,system-ui);color:var(--nh-text-2);white-space:nowrap;}',
-      '.nh-sb-goal b{font-weight:600;}',
-      '.nh-sb-goal-done b{color:var(--nh-amber-text,var(--nh-amber));}',
+      '.nh-sb-goal{max-width:100%;min-width:0;}.nh-sb-goal b{font-weight:600;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}.nh-ug-fin > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}',
+      '.nh-sb-goal-done b,.nh-sb-goal-done .material-symbols,#nh-goal.nh-goal-done > .material-symbols{color:var(--nh-amber-text,var(--nh-amber));}',
+      '.nh-sb-goal .material-symbols{font-size:18px;line-height:1;}',
+      '#nh-goal{position:relative;}#nh-goal.nh-goal-done > .material-symbols{position:absolute;left:10px;top:50%;width:38px;text-align:center;transform:translateY(-50%);font-size:20px;line-height:1;}',
+      '#nh-goal.nh-goal-done small{color:var(--nh-amber-text,var(--nh-amber));}',
+      '@media (max-width:640px){#nh-goal.nh-goal-done > .material-symbols{left:50%;top:auto;bottom:-7px;width:18px;height:18px;line-height:18px;transform:translateX(-50%);font-size:13px;border-radius:50%;background:var(--nh-amber);color:#1a1510;}}',
+      '.nh3-fin{margin-top:16px;border-top:1px solid var(--nh-hairline-lit);text-align:start;}',
+      '.nh3-fin summary{display:flex;align-items:center;gap:8px;padding:12px 2px;cursor:pointer;list-style:none;font-weight:600;font-size:.92rem;}',
+      '.nh3-fin summary::-webkit-details-marker{display:none;}',
+      '.nh3-fin summary b{color:var(--nh-amber-text,var(--nh-amber));}',
+      '.nh3-fin summary .material-symbols{margin-inline-start:auto;transition:transform .15s;}.nh3-fin[open] summary .material-symbols{transform:rotate(180deg);}',
+      '.nh3-fin-list{max-height:min(46vh,420px);overflow-y:auto;}',
+      '.nh3-fin-row{display:flex;align-items:center;gap:14px;padding:8px 10px;border-radius:10px;color:inherit;text-decoration:none;}',
+      '.nh3-fin-row:hover{background:var(--nh-ctl-bg,rgba(255,255,255,.05));}',
+      '.nh3-fin-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}.nh3-fin-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem;}',
+      '.nh3-fin-t small{font-size:.78rem;color:var(--nh-muted);}',
+      '.nh3-fin-d{flex:none;font-size:.82rem;color:var(--nh-muted);font-variant-numeric:tabular-nums;}',
+      '.nh3-finm .nh3-modal-box{width:min(520px,100%);}.nh3-finm .nh3-fin{margin-top:0;border-top:0;}',
+      '.nh-ug-fin{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:4px 0 2px -6px;padding:3px 8px 3px 6px;border:0;border-radius:8px;background:none;color:var(--nh-text-2);font:inherit;font-size:.82rem;text-align:start;cursor:pointer;}',
+      '.nh-ug-fin:hover:not(:disabled){background:var(--nh-ctl-bg,rgba(255,255,255,.06));color:var(--nh-text-1);}.nh-ug-fin:disabled{cursor:default;opacity:.7;}.nh-ug-fin .material-symbols{font-size:16px;line-height:1;}',
       '.nh-us-goal{display:flex;align-items:center;gap:14px;margin:0 0 16px;color:var(--nh-text-1);}',
-      '.nh-us-goal span{display:flex;flex-direction:column;gap:3px;}.nh-us-goal b{font-weight:600;font-size:1rem;}.nh-us-goal small{font-size:.85rem;color:var(--nh-muted);}',
+      '.nh-us-goal i{position:relative;display:flex;font-style:normal;}.nh-us-goal i .material-symbols{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:23px;color:var(--nh-amber-text,var(--nh-amber));}.nh-us-goal div{display:flex;flex-direction:column;gap:3px;}.nh-us-goal b{font-weight:600;font-size:1rem;}.nh-us-goal small{font-size:.85rem;color:var(--nh-muted);}',
       '.nh3-un-card{color:inherit;text-decoration:none;}',
       '.nh3-un-card p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.nh3-un-card .nh3-un-se,.nh3-un-card .nh3-un-len{font-size:.8rem;line-height:1.4;color:var(--nh-muted);}',
@@ -15169,7 +15262,7 @@
       '.nh3-goal .nh3-modal-body{text-align:center;}',
       '.nh3-go-ring{position:relative;width:132px;height:132px;margin:6px auto 14px;}',
       '.nh3-go-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--nh-serif);font-size:2.3rem;font-weight:500;}',
-      '.nh3-go-say{font-size:.98rem;margin:0 0 18px;}',
+      '.nh3-go-say{font-size:.98rem;margin:0 0 18px;display:flex;align-items:center;justify-content:center;gap:6px;}.nh3-go-say.nh-goal-done{color:var(--nh-amber-text,var(--nh-amber));font-weight:600;}.nh3-go-say .material-symbols{font-size:22px;line-height:1;}',
       '.nh3-go-step{display:flex;justify-content:center;align-items:center;gap:10px;}',
       '.nh3-go-step button{width:42px;height:42px;border-radius:12px;border:1px solid var(--nh-hairline-lit);background:var(--nh-ctl-bg,rgba(255,255,255,.05));color:inherit;cursor:pointer;}',
       '.nh3-go-step input{width:92px;height:42px;text-align:center;border-radius:12px;border:1px solid var(--nh-hairline-lit);background:transparent;color:inherit;font-size:1.15rem;-moz-appearance:textfield;}',
@@ -15649,6 +15742,17 @@
     nhSharedGet('/api/users/' + uid + '/listening-stats', tok)
       .then((st) => { if (st) { nhUav.stats[uid] = st; nhUav.sig = ''; } })
       .catch(() => {});
+    nhSharedGet('/api/users/' + uid, tok)
+      .then((u) => {
+        if (!u || !Array.isArray(u.mediaProgress)) return;
+        nhUav.fin = nhUav.fin || {};
+        nhUav.fin[uid] = { n: nh3GoalCount(u.mediaProgress), all: u.mediaProgress.filter((x) => x && x.isFinished && !x.episodeId).length };
+        nhSb.fins = nhSb.fins || {};
+        nhSb.fins[uid] = { y: new Date().getFullYear(), n: nhUav.fin[uid].n };
+        nhUav.sig = '';
+        NH3.schedule();
+      })
+      .catch(() => {});
   }
 
   function nhUsersPage() {
@@ -15817,6 +15921,14 @@
       timeRow.appendChild(lab);
       main.appendChild(timeRow);
 
+      const fin = p.uid && nhUav.fin ? nhUav.fin[p.uid] : null;
+      const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'nh-ug-fin';
+      fb.innerHTML = NH3.icon('check_circle') + '<span></span>';
+      fb.lastChild.textContent = panelT().fnYear.replace('{0}', new Date().getFullYear()) + ': ' + (fin ? fin.n : '\u00b7') + (fin && fin.all > fin.n ? ' \u00b7 ' + (T.sbAll || PANEL_T.en.sbAll) + ': ' + fin.all : '');
+      fb.disabled = !fin || !fin.n;
+      fb.addEventListener('click', (e) => { e.stopPropagation(); const l = nh3FinList(p.uid); l.open = true; NH3.modal({ title: p.name, body: l, cls: 'nh3-finm' }); });
+      fb.addEventListener('keydown', (e) => e.stopPropagation());
+      main.appendChild(fb);
       const meta = document.createElement('div'); meta.className = 'nh-ug-meta';
       meta.textContent = (T.ugSeen || PANEL_T.en.ugSeen) + ': ' + (p.seen || (T.ugNever || PANEL_T.en.ugNever));
       main.appendChild(meta);

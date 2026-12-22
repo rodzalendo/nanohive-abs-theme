@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - App  v0.8.0  (injected build) */
+/* NanoHive ABS 3 - App  v0.8.1  (injected build) */
 
 /* Runs at the end of <body> on ABS 3, after i18n.js and before the feature files
    (panel.js, book.js, library.js, home.js, stats.js). Shared plumbing only:
@@ -24,7 +24,7 @@
   if (!window.__NH_V3 || !window.NH3) return;
   var NH3 = window.NH3;
 
-  var NH_VERSION = 'v3.0.0';
+  var NH_VERSION = 'v3.0.1';
   var RELEASES = 'https://github.com/rodzalendo/nanohive-abs-theme/releases';
   NH3.version = NH_VERSION;
 

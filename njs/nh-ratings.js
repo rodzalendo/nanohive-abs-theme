@@ -1,4 +1,4 @@
-/* NanoHive ABS - Server-wide Ratings API  v1.34.0  (nginx njs module)
+/* NanoHive ABS - Server-wide Ratings API  v1.35.0  (nginx njs module)
 
    A tiny JSON API that lets every user of this server rate books (stars +
    short review, Plex-style) and see everyone else's ratings. Runs entirely
@@ -666,7 +666,7 @@ function stats(r) {
       if (!u) return;
       if (u.out) { out.users[uid] = u.adm ? { out: 1, adm: 1, ts: u.ts } : { out: 1, ts: u.ts }; return; }
       const bx = pgUsers[uid] && pgUsers[uid].out && pgUsers[uid].adm;
-      out.users[uid] = (eff.content && !bx) ? u : { user: u.user, total: u.total, days: u.days, books: [], ts: u.ts };
+      out.users[uid] = (eff.content && !bx) ? u : { user: u.user, total: u.total, days: u.days, books: [], fin: u.fin, ts: u.ts };
     });
     return send(r, 200, out);
   }
