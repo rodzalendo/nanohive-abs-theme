@@ -8,6 +8,7 @@ FROM node:22-alpine AS themebuild
 ARG NH_MINIFY=true
 WORKDIR /src
 COPY theme/ ./theme/
+COPY theme3/ ./theme3/
 RUN if [ "$NH_MINIFY" = "true" ]; then \
       npm install --silent --no-audit --no-fund --no-package-lock esbuild@0.24.2 && \
       for f in core.js enhancements.js book-details.js nh-early.js; do \
@@ -22,12 +23,25 @@ RUN if [ "$NH_MINIFY" = "true" ]; then \
         node --check "theme/$f" || exit 1; \
         printf '%-18s %s\n' "$f" "$(wc -c < "theme/$f") bytes"; \
       done; \
+      # ABS 3 theme (theme3/, served at /_nh/v3/), same treatment.
+      for f in core.js pages.js app.js styles.js features.js reader.js; do \
+        hdr=$(head -n 1 "theme3/$f" | sed 's|/\*||; s|\*/||; s|^ *||; s| *$||'); \
+        printf '/* %s */\n' "$hdr" > "/tmp/banner3-$f"; \
+        ./node_modules/.bin/esbuild "theme3/$f" --minify --target=es2020 --charset=utf8 --legal-comments=none --outfile="/tmp/min3-$f"; \
+        cat "/tmp/banner3-$f" "/tmp/min3-$f" > "theme3/$f"; \
+        node --check "theme3/$f" || exit 1; \
+        printf 'v3/%-15s %s\n' "$f" "$(wc -c < "theme3/$f") bytes"; \
+      done; \
+      # strings, one compact file per language (already minimal JSON, only checked)
+      for f in theme3/i18n/*.js; do node --check "$f" || exit 1; done; \
     else echo "NH_MINIFY=false - shipping readable sources"; fi
 
 FROM nginx:alpine
 
 # Theme payload, served at /_nh/ and inlined into HTML via SSI
 COPY --from=themebuild /src/theme/ /usr/share/nginx/nh-theme/
+# ABS 3 theme, picked per page by the proxy ($nh_flavor), served at /_nh/v3/
+COPY --from=themebuild /src/theme3/ /usr/share/nginx/nh-theme/v3/
 
 # Config template processed by the image's built-in envsubst step
 COPY default.conf.template /etc/nginx/templates/default.conf.template
@@ -48,7 +62,7 @@ RUN chmod +x /docker-entrypoint.d/06-resolver.envsh
 # Every NH_* var below must match this filter or it will be left literal in the
 # generated config and the injected JSON will be invalid.
 ENV NGINX_ENVSUBST_FILTER="^(ABS_UPSTREAM|THEME_VERSION|NH_[A-Z0-9_]+)$" \
-    THEME_VERSION="core3.144.0_enh6.251.0_book1.64.0_early1.10.0_njs1.29.0"
+    THEME_VERSION="core3.146.0_enh6.254.0_book1.64.0_early1.11.0_njs1.34.0_v3core0.6.1_v3app0.8.0_v3pages0.8.2_v3feat0.12.1_v3read1.1.0_v3str1.7.0"
 
 # --- Default appearance. Each user can override any of these in the in-app
 # --- settings panel (gear icon); their choice is stored per-browser.

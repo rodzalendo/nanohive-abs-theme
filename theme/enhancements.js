@@ -1,4 +1,4 @@
-/* NanoHive ABS - JS Enhancements  v6.251.0  (injected build) */
+/* NanoHive ABS - JS Enhancements  v6.254.0  (injected build) */
 
 (function () {
   'use strict';
@@ -10,13 +10,17 @@
   let nhHomeCover = '';
   let isInjectingHero = false;
 
-  const GOOGLE_FONTS = ["Spectral", "Inter", "Merriweather", "Montserrat", "Playfair Display", "Oswald", "Raleway", "Nunito", "Ubuntu", "Lora", "Work Sans", "Fira Sans", "Poppins", "Cinzel", "Bitter", "Quicksand"];
+  const GOOGLE_FONTS = ["Spectral", "Inter", "Merriweather", "Montserrat", "Playfair Display", "Oswald", "Raleway", "Nunito", "Ubuntu", "Lora", "Work Sans", "Fira Sans", "Poppins", "Cinzel", "Bitter", "Quicksand", "Literata", "EB Garamond", "Crimson Pro", "Source Serif 4", "Noto Serif", "Roboto Slab", "Open Sans", "DM Sans", "Atkinson Hyperlegible Next", "Lexend", "OpenDyslexic"];
+  // not on Google Fonts, served by us (theme3/fonts)
+  const NH_OWN_FONT = "OpenDyslexic";
+  const nhOwnFontCss = () => { if (document.getElementById('nh-own-font')) return; const l = document.createElement('link'); l.id = 'nh-own-font'; l.rel = 'stylesheet'; l.href = '/_nh/v3/fonts/opendyslexic.css'; document.head.appendChild(l); };
+  nhOwnFontCss();
   let fontLink = document.getElementById('nh-custom-font-link');
   if (!fontLink) {
     fontLink = document.createElement('link');
     fontLink.id = 'nh-custom-font-link';
     fontLink.rel = 'stylesheet';
-    const fontQuery = GOOGLE_FONTS.map(f => `family=${f.replace(/ /g, '+')}:wght@400;500;600;700`).join('&');
+    const fontQuery = GOOGLE_FONTS.filter(f => f !== NH_OWN_FONT).map(f => `family=${f.replace(/ /g, '+')}:wght@400;500;600;700`).join('&');
     fontLink.href = `https://fonts.googleapis.com/css2?${fontQuery}&display=swap`;
     document.head.appendChild(fontLink);
   }
@@ -730,7 +734,7 @@
 
       if (style.textContent !== css) style.textContent = css;
 
-      if (nhSettings.mainFont && nhSettings.mainFont.toLowerCase() !== 'spectral') {
+      if (nhSettings.mainFont && nhSettings.mainFont.toLowerCase() !== 'spectral' && nhSettings.mainFont !== NH_OWN_FONT) {
         let customFontLink = document.getElementById('nh-custom-font-link');
         if (!customFontLink) {
           customFontLink = document.createElement('link');
@@ -875,9 +879,9 @@
         const isActive = nhSettings.baseTheme === k;
         btn.type = 'button';
         btn.textContent = v.name;
-        btn.style.cssText = `padding: 11px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; text-align: center; cursor: pointer; color: #f4eee2; background: ${v.canvas}; border: 2px solid ${isActive ? 'var(--nh-amber)' : 'rgba(255,255,255,0.10)'}; box-shadow: ${isActive ? '0 0 12px var(--nh-amber-shadow)' : 'none'}; transition: border-color .15s, box-shadow .15s, transform .15s;`;
-        btn.addEventListener('mouseenter', () => { if (!isActive) btn.style.transform = 'translateY(-2px)'; });
-        btn.addEventListener('mouseleave', () => { btn.style.transform = 'none'; });
+        btn.style.cssText = `padding: 11px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; text-align: center; cursor: pointer; color: #f4eee2; background: ${v.canvas};`;
+        btn.className = `nh-pick nh-pick-tile${isActive ? ' nh-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(isActive));
         btn.addEventListener('click', () => {
            nhSettings.baseTheme = k;
            saveSettings(); applySettings();
@@ -894,7 +898,8 @@
         const btn = document.createElement('button');
         const isActive = nhSettings.mainFont === f;
         btn.type = 'button';
-        btn.className = `px-4 py-2 rounded-lg border-2 ${isActive ? 'border-accent bg-white/10 text-white shadow-lg scale-105 z-10' : 'border-white/10 bg-primary text-gray-300 hover:border-white/30 hover:scale-105'} transition-all text-sm`;
+        btn.className = `nh-pick nh-pick-tile nh-pick-font${isActive ? ' nh-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(isActive));
         btn.style.setProperty('font-family', `"${f}", sans-serif`, 'important');
         btn.textContent = f;
         btn.addEventListener('click', () => {
@@ -911,13 +916,14 @@
 
     document.querySelectorAll('.nh-color-preset').forEach(btn => {
       const isActive = btn.dataset.color === lowerAccent;
-      btn.className = `nh-color-preset w-8 h-8 rounded-full border-2 ${isActive ? 'border-white' : 'border-transparent'} hover:scale-110 transition-transform shadow-md shrink-0`;
+      btn.className = `nh-color-preset nh-pick${isActive ? ' nh-picked' : ''} w-8 h-8 rounded-full shadow-md shrink-0`;
+      btn.setAttribute('aria-pressed', String(isActive));
     });
 
     const isCustom = !presetColors.includes(lowerAccent);
     const customLabel = document.querySelector('#nh-custom-color-label');
     if (customLabel) {
-       customLabel.className = `relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer border-2 ${isCustom ? 'border-white' : 'border-gray-500'} hover:scale-110 transition-transform shadow-md ml-4`;
+       customLabel.className = `nh-pick${isCustom ? ' nh-picked' : ''} relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer shadow-md ml-4`;
     }
   }
 
@@ -1014,9 +1020,7 @@
   };
 
   function navLabel() {
-    const lang = getUserLanguage().split('-')[0].toLowerCase();
-    const map = { en: 'Customizations', pl: 'Personalizacja', de: 'Anpassung', fr: 'Personnalisation' };
-    return map[lang] || map.en;
+    return 'NanoHive Theme'; // a name, the same in every language (and in the ABS 3 theme)
   }
 
   const PANEL_T = {
@@ -1093,6 +1097,15 @@
     s.id = 'nh-panel-style';
     s.textContent = `
       #nh-settings-panel { max-width: 1560px; margin: 0 auto; padding: 4px 12px 80px; }
+      /* Colours, themes, fonts and icons all show the picked one the same way: a ring in
+         the accent with a small gap. Nothing grows, glows or jumps in front. */
+      .nh-pick { outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s, transform .15s; }
+      .nh-pick.nh-picked { outline-color: var(--nh-amber-star, var(--nh-amber)); }
+      .nh-pick:not(.nh-picked):hover { transform: translateY(-2px); }
+      .nh-pick:focus-visible { outline-color: var(--nh-text-1, #f4eee2); }
+      .nh-pick-tile { border: 1px solid var(--nh-hairline-lit, rgba(255,255,255,0.14)) !important; border-radius: 10px; box-shadow: none !important; }
+      .nh-pick-font { padding: 8px 16px; font-size: 0.875rem; background: var(--nh-rail, #120f0d); color: var(--nh-text-2, #d8cfc2); cursor: pointer; }
+      .nh-pick-font.nh-picked { color: var(--nh-text-1, #f4eee2); }
       /* Tabs (Pawel: the one long scroll got messy once the admin cards piled up).
          Search suspends them (.nh-searching) so it can match across both tabs. */
       #nh-ptabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
@@ -3308,7 +3321,7 @@
       cont.style.removeProperty('--nh-hero-cover-h');
       cont.classList.remove('nh-hero-tight');
       if (innerWidth > 640) return;
-      const img = cont.querySelector('.nh-hero-banner > div:nth-child(4) img');
+      const img = cont.querySelector('.nh-hero-banner .nh-hero-cover');
       if (!img) return;
       const over = overBy();
       if (over <= 0) return;
@@ -5560,7 +5573,7 @@
     const TT = nhGsT();
     const total = (vm.totalEntities && vm.totalEntities > ents.length) ? vm.totalEntities : ents.length;
     const allLoaded = !vm.totalEntities || ents.length >= vm.totalEntities;
-    const durStr = allLoaded && dur > 60 ? Math.floor(dur / 3600) + 'h ' + Math.round((dur % 3600) / 60) + 'm' : '';
+    const durStr = allLoaded && dur > 60 ? Math.floor(Math.round(dur / 60) / 60) + 'h ' + (Math.round(dur / 60) % 60) + 'm' : '';
     const statsLine = [total + ' ' + nhWordForm(total, TT.shBookForms || PANEL_T.en.shBookForms), durStr].filter(Boolean).join(' · ');
 
     h.classList.remove('nh-sh-loading');
@@ -15108,7 +15121,7 @@
   // at-a-glance "what am I running" readout. Restore it and add the theme version.
   // Bump NH_THEME_VERSION on each release (the composite THEME_VERSION from NH_CONFIG is
   // shown on hover for exact per-file versions).
-  const NH_THEME_VERSION = 'v2.8.3';
+  const NH_THEME_VERSION = 'v3.0.0';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The

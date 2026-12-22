@@ -1,4 +1,4 @@
-/* NanoHive ABS - Server-wide Ratings API  v1.29.0  (nginx njs module)
+/* NanoHive ABS - Server-wide Ratings API  v1.34.0  (nginx njs module)
 
    A tiny JSON API that lets every user of this server rate books (stars +
    short review, Plex-style) and see everyone else's ratings. Runs entirely
@@ -44,6 +44,20 @@ import fs from 'fs';
 
 const DATA = '/data/nh/ratings.json';
 
+/* Write to a temporary file, then swap it in. nginx runs several workers, so the
+   temporary name is different every time: with one shared name two saves at the
+   same moment took each other's file away and the slower one failed (500). */
+function saveJson(file, store) {
+  const tmp = file + '.' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(store));
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (e2) {}
+    throw e;
+  }
+}
+
 function readStore() {
   try {
     const parsed = JSON.parse(fs.readFileSync(DATA));
@@ -55,9 +69,7 @@ function readStore() {
 }
 
 function writeStore(store) {
-  const tmp = DATA + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, DATA);
+  saveJson(DATA, store);
 }
 
 function send(r, status, obj) {
@@ -82,7 +94,10 @@ function send(r, status, obj) {
    body at any size instead. */
 function whoami(r) {
   try {
-    const auth = r.headersIn.Authorization || '';
+    // ABS 3 keeps the login in an httpOnly cookie the page cannot read, so the
+    // theme sends none; $nh_auth is the nginx map that turns that cookie into the
+    // same bearer the auth_request above just had ABS validate.
+    const auth = r.headersIn.Authorization || r.variables.nh_auth || '';
     const m = /^Bearer\s+[^.]+\.([^.]+)\.[^.]+$/.exec(auth);
     if (!m) return null;
     let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -416,9 +431,7 @@ function readSocial() {
 }
 
 function writeSocial(store) {
-  const tmp = SOCIAL + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, SOCIAL);
+  saveJson(SOCIAL, store);
 }
 
 function socialEff(r) {
@@ -604,9 +617,29 @@ function readStats() {
 }
 
 function writeStats(store) {
-  const tmp = STATS + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, STATS);
+  saveJson(STATS, store);
+}
+
+/* Yearly book goals for the board: { "<userId>": { g: goal, n: finished, y: year } }.
+   The goal is read from the person's own saved settings, so it is never stale; how
+   many books they finished comes with their summary (fin). Nobody who hid the goal,
+   and for everyone but admins nobody who opted out of sharing, is listed. */
+function statsGoals(store, all) {
+  const out = {}, users = readPrefs().users || {};
+  Object.keys(users).forEach(function (uid) {
+    const s = users[uid] && users[uid].settings, rec = store.users[uid];
+    const g = s ? Math.round(Number(s.yearGoal)) : 0;
+    if (!(g > 0) || g > 999 || s.showGoal === false) return;
+    if (!all && (!rec || rec.out)) return;
+    out[uid] = { g: g };
+    if (rec && rec.fin) { out[uid].n = rec.fin.n; out[uid].y = rec.fin.y; }
+  });
+  return out;
+}
+function statsFin(v) {
+  if (!v || typeof v !== 'object') return null;
+  const y = Number(v.y), n = Number(v.n);
+  return (y >= 2000 && y < 3000 && y % 1 === 0 && n >= 0 && n < 100000 && n % 1 === 0) ? { y: y, n: n } : null;
 }
 
 function stats(r) {
@@ -620,14 +653,14 @@ function stats(r) {
     // them), and the server flags do not dark an admin's view.
     const isAdminGet = r.variables.nh_stats_admin === '1';
     const store = readStats();
-    if (isAdminGet) return send(r, 200, store);
+    if (isAdminGet) { store.goals = statsGoals(store, true); return send(r, 200, store); }
     // Social switches (#25): time off = the whole board is dark; content off =
     // titles stripped. Opted-out records serve as a BARE tombstone - the
     // retained figures are for admin eyes only.
     if (!eff.time) return send(r, 200, { v: 1, users: {} });
     // a books-side admin exclusion also strips any titles stored BEFORE it
     const pgUsers = readProgress().users || {};
-    const out = { v: store.v || 1, users: {} };
+    const out = { v: store.v || 1, users: {}, goals: statsGoals(store, false) };
     Object.keys(store.users).forEach(function (uid) {
       const u = store.users[uid];
       if (!u) return;
@@ -684,6 +717,17 @@ function stats(r) {
   // this, the admin panel showed users as opted out who never chose anything.
   if (!eff.time && targetId !== user.id) return send(r, 200, { ok: true, skipped: 'social-off' });
 
+  // just "I finished another book": the count alone, for a record that is there already
+  const fin = statsFin(body.fin);
+  if (body.finOnly) {
+    if (!fin) return send(r, 400, { error: 'bad fin' });
+    const st = readStats(), rec = st.users[targetId];
+    if (!rec || rec.out) return send(r, 200, { ok: true, skipped: rec ? 'opted-out' : 'no-record' });
+    rec.fin = fin;
+    try { writeStats(st); } catch (e) { return send(r, 500, { error: 'write failed' }); }
+    return send(r, 200, { ok: true });
+  }
+
   const total = Number(body.total);
   if (!isFinite(total) || total < 0) return send(r, 400, { error: 'bad total' });
 
@@ -735,6 +779,9 @@ function stats(r) {
     books: books,
     ts: Date.now()
   };
+  // a client that does not send the count (the ABS 2 theme) must not wipe it
+  const keepFin = fin || (cur && cur.fin);
+  if (keepFin) store.users[targetId].fin = keepFin;
   try { writeStats(store); } catch (e) { return send(r, 500, { error: 'write failed' }); }
   send(r, 200, { ok: true, days: nDays });
 }
@@ -764,9 +811,7 @@ function readReports() {
 }
 
 function writeReports(store) {
-  const tmp = REPORTS + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, REPORTS);
+  saveJson(REPORTS, store);
 }
 
 function reports(r) {
@@ -844,9 +889,7 @@ function readDates() {
 }
 
 function writeDates(store) {
-  const tmp = DATES + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, DATES);
+  saveJson(DATES, store);
 }
 
 function dates(r) {
@@ -917,9 +960,7 @@ function readPrefs() {
 }
 
 function writePrefs(store) {
-  const tmp = PREFS + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, PREFS);
+  saveJson(PREFS, store);
 }
 
 function prefs(r) {
@@ -1011,9 +1052,7 @@ function readProgress() {
 }
 
 function writeProgress(store) {
-  const tmp = PROGRESS + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, PROGRESS);
+  saveJson(PROGRESS, store);
 }
 
 function pgRows(list, max, withP) {
@@ -1203,9 +1242,7 @@ function readCommunity() {
 }
 
 function writeCommunity(store) {
-  const tmp = COMMUNITY + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(store));
-  fs.renameSync(tmp, COMMUNITY);
+  saveJson(COMMUNITY, store);
 }
 
 function cleanCommunityEntry(v) {
@@ -1300,6 +1337,26 @@ function community(r) {
 /* Goodreads helper address (#27), evaluated by nginx per request (js_set):
    the admin-saved goodreadsUrl in server-config.json wins, then the
    NH_GOODREADS_UPSTREAM env, else empty = not set up (the relay answers 404). */
+/* js_set $nh_uid: the ABS user id from the ABS 3 access cookie, so the page
+   knows whose saved look to load before first paint (ABS 3 keeps no token where
+   page scripts can reach it). NOT validated, and it does not need to be: it only
+   picks a localStorage key in the visitor's own browser, and every API call is
+   still checked by ABS. Strictly sanitised because it is written into the HTML. */
+function uid(r) {
+  try {
+    const tok = r.variables.cookie_access_token || '';
+    const m = /^[^.]+\.([^.]+)\.[^.]+$/.exec(tok);
+    if (!m) return '';
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const p = JSON.parse(Buffer.from(b64, 'base64').toString());
+    const id = String((p && (p.userId || p.sub)) || '');
+    return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function grUpstream(r) {
   try {
     const cfg = JSON.parse(fs.readFileSync('/data/nh/server-config.json'));
@@ -1366,4 +1423,91 @@ async function communitySync(r) {
   send(r, 200, { ok: true, pulled: pulled, cursor: cursor });
 }
 
-export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync };
+/* js_set $nh_look: the signed-in user's saved look (palette, accent, font, size,
+   icons), written into the page so a browser that never saw this user paints it
+   right the first time. The user id comes from the cookie WITHOUT being verified
+   (see uid above), so only these harmless, strictly checked values may ever go
+   out this way: never add anything personal (Hardcover key, shelves, goals). */
+const LOOK_RULES = {
+  baseTheme: /^[a-z]{2,20}$/, accentColor: /^#[0-9a-fA-F]{6}$/, mainFont: /^[A-Za-z0-9 ]{2,40}$/, iconSet: /^[a-z]{2,20}$/
+};
+function look(r) {
+  try {
+    const id = uid(r);
+    const mine = id && readPrefs().users[id];
+    if (!mine || !mine.settings) return 'null';
+    const s = mine.settings, out = {};
+    Object.keys(LOOK_RULES).forEach(function (k) { if (typeof s[k] === 'string' && LOOK_RULES[k].test(s[k])) out[k] = s[k]; });
+    if (typeof s.fontScale === 'number' && s.fontScale >= 0.5 && s.fontScale <= 2) out.fontScale = s.fontScale;
+    ['colorizeLogo', 'showLogoText'].forEach(function (k) { if (typeof s[k] === 'boolean') out[k] = s[k]; });
+    return JSON.stringify({ ts: Number(mine.ts) || 0, s: out });
+  } catch (e) {
+    return 'null';
+  }
+}
+
+/* ---------------- E-reader bookmarks and highlights (ABS 3) ----------------
+   ABS keeps bookmarks for audio only. One small file per user, so a heavy
+   highlighter never slows anyone else down:
+
+     /data/nh/reader-<userId>.json
+       { "v": 1, "items": { "<itemId>[.<fileId>]": [ { id, k, c, x, n, l, f, ts } ] } }
+
+     id   short random id made by the reader      k   'b' bookmark, or a highlight colour 1-3
+     c    where it is (an EPUB CFI, or a page)    x   the text at that spot
+     n    your note                               l   chapter     f  0..1 through the book
+
+     GET  /_nh/api/reader?item=<key>             -> { marks: [...] }   your own only
+     POST /_nh/api/reader  { item, set: mark }   add or change one
+     POST /_nh/api/reader  { item, del: id }     remove one
+
+   One change per request, so two devices never overwrite each other's lists. */
+const RD_KEY = /^[A-Za-z0-9_-]{4,64}(\.[A-Za-z0-9_-]{1,64})?$/;
+const RD_ID = /^[a-z0-9]{6,24}$/;
+const RD_MAX = 1500;
+function rdText(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, max) : ''; }
+function reader(r) {
+  const user = whoami(r);
+  if (!user || !/^[A-Za-z0-9_-]{1,64}$/.test(user.id)) return send(r, 401, { error: 'not authenticated' });
+  const file = '/data/nh/reader-' + user.id + '.json';
+  let store = { v: 1, items: {} };
+  try {
+    const p = JSON.parse(fs.readFileSync(file));
+    if (p && p.items && typeof p.items === 'object') store = p;
+  } catch (e) {}
+  const own = function (k) { return Object.prototype.hasOwnProperty.call(store.items, k) ? store.items[k] : []; };
+
+  if (r.method === 'GET') {
+    const key = String(r.args.item || '');
+    if (!RD_KEY.test(key)) return send(r, 400, { error: 'invalid item' });
+    return send(r, 200, { v: 1, marks: own(key) });
+  }
+  if (r.method !== 'POST') {
+    r.headersOut['Allow'] = 'GET, POST';
+    return send(r, 405, { error: 'method not allowed' });
+  }
+  let body;
+  try { body = JSON.parse(r.requestText || '{}'); } catch (e) { return send(r, 400, { error: 'bad json' }); }
+  const key = String((body && body.item) || '');
+  if (!RD_KEY.test(key)) return send(r, 400, { error: 'invalid item' });
+  let list = own(key);
+  if (body.del) {
+    list = list.filter(function (m) { return m.id !== body.del; });
+  } else {
+    const m = body.set || {};
+    if (!RD_ID.test(String(m.id || '')) || ['b', '1', '2', '3'].indexOf(String(m.k)) < 0 || !m.c) return send(r, 400, { error: 'bad mark' });
+    const f = Number(m.f);
+    const mark = { id: m.id, k: String(m.k), c: rdText(String(m.c), 600), x: rdText(m.x, 600), n: rdText(m.n, 2000), l: rdText(m.l, 200),
+      f: (f >= 0 && f <= 1) ? Math.round(f * 100000) / 100000 : 0, ts: Date.now() };
+    list = list.filter(function (o) { return o.id !== mark.id; });
+    if (list.length >= RD_MAX) return send(r, 400, { error: 'too many marks' });
+    list.push(mark);
+  }
+  if (list.length) store.items[key] = list; else delete store.items[key];
+  try {
+    saveJson(file, store);
+  } catch (e) { return send(r, 500, { error: 'write failed' }); }
+  send(r, 200, { ok: true });
+}
+
+export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync, uid, look, reader };

@@ -1,4 +1,4 @@
-/* NanoHive ABS - Core Theme & Player  v3.144.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.146.0  (injected build) */
 
 (function () {
   'use strict';
@@ -762,6 +762,13 @@ html.nh-covers-std .categorizedBookshelfRow [cy-id="title"] + p { font-size: 0.7
    Recent Series row does. They were hardcoded 154px/0.82rem, which is why this
    row alone ignored the +/- button and sat at a different size to everything
    around it. The fallbacks only apply before the first measurement lands. */
+/* phones: many slides squeezed the round arrows into ovals and the dots into nothing */
+@media (max-width: 640px) {
+  #nh-hero-nav { gap: 10px !important; }
+  #nh-hero-nav .nh-nav-arrow { flex: none; }
+  #nh-hero-dots { gap: 0 !important; min-width: 0; }
+  #nh-hero-dots .nh-dot { flex: 0 1 auto; min-width: 4px; }
+}
 :is(#nh-rate-finished-row, #nh-mark-finished-row) .nh-rf-card { flex: 0 0 auto; width: var(--nh-rf-cw, 154px); text-decoration: none; cursor: pointer; }
 :is(#nh-rate-finished-row, #nh-mark-finished-row) .nh-rf-cover { position: relative; width: var(--nh-rf-cw, 154px); height: var(--nh-rf-cw, 154px); border-radius: var(--nh-tile-r, 14px); background-position: center; background-size: cover; background-color: var(--nh-raised, #221e1a); box-shadow: var(--nh-tile-sh, 0 10px 24px rgba(0,0,0,0.40)); transition: filter .18s ease, box-shadow .18s ease; }
 html.nh-covers-std :is(#nh-rate-finished-row, #nh-mark-finished-row) .nh-rf-cover { height: calc(var(--nh-rf-cw, 154px) * 1.6); }
@@ -1260,7 +1267,8 @@ button.bg-success, button.bg-success *, a.bg-success, a.bg-success *, .abs-btn.b
 /* Hero: on portrait / narrow widths (phone AND tablet, up to 1023px) the desktop
    2-column layout leaves a big central gap, a truncated title, and blank space below
    the buttons. Use a centered vertical stack that fills the width. Sizes scale with the
-   viewport (clamp) so one block covers ~320-1023px. Child 1=bg, 2=gradient, 3=text, 4=cover. */
+   viewport (clamp) so one block covers ~320-1023px. The text column and the cover are
+   picked by what they hold, never by position: the hide X button once shifted the count. */
 @media (max-width: 1023.98px) {
     /* Do NOT zero padding-right here: enhancements.js sets it to the shelf row's own
        padding-left so the banner is inset equally on both sides. Zeroing it (old rule)
@@ -1268,26 +1276,26 @@ button.bg-success, button.bg-success *, a.bg-success, a.bg-success *, .abs-btn.b
     #nh-hero-container { width: 100% !important; }
     .nh-hero-banner { flex-direction: column !important; align-items: center !important; text-align: center !important; padding: clamp(20px, 4vw, 40px) clamp(18px, 4vw, 44px) !important; gap: 0 !important; border-radius: 18px !important; }
     /* cover on top, real portrait aspect, responsive, never cropped */
-    .nh-hero-banner > div:nth-child(4) { order: 1 !important; width: auto !important; height: auto !important; margin: 0 auto clamp(14px, 2.5vw, 22px) !important; flex-shrink: 0 !important; }
+    .nh-hero-banner > div:has(> .nh-hero-cover) { order: 1 !important; width: auto !important; height: auto !important; margin: 0 auto clamp(14px, 2.5vw, 22px) !important; flex-shrink: 0 !important; }
     /* --nh-hero-cover-h: set by nhHeroFit on phones so the whole banner fits
        the first screen; the fallback is the stock responsive clamp. */
-    .nh-hero-banner > div:nth-child(4) img { width: auto !important; height: var(--nh-hero-cover-h, clamp(150px, 26vw, 250px)) !important; max-width: 62vw !important; object-fit: contain !important; border-radius: 12px !important; }
+    .nh-hero-banner > div:has(> .nh-hero-cover) > .nh-hero-cover { width: auto !important; height: var(--nh-hero-cover-h, clamp(150px, 26vw, 250px)) !important; max-width: 62vw !important; object-fit: contain !important; border-radius: 12px !important; }
     #nh-hero-container.nh-hero-tight .nh-hero-banner div[style*="line-clamp"] { -webkit-line-clamp: 2 !important; }
     /* text column: full width, centered */
-    .nh-hero-banner > div:nth-child(3) { order: 2 !important; width: 100% !important; padding-right: 0 !important; min-width: 0 !important; align-items: center !important; }
-    .nh-hero-banner > div:nth-child(3) > div:nth-child(1) { margin-bottom: 10px !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) { order: 2 !important; width: 100% !important; padding-right: 0 !important; min-width: 0 !important; align-items: center !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) > div:first-child { margin-bottom: 10px !important; }
     .nh-hero-title {
         white-space: normal !important; font-size: clamp(1.4rem, 4.2vw, 2.6rem) !important; line-height: 1.2 !important;
         display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important;
         overflow: hidden !important; text-align: center !important; margin: 0 auto 6px !important; max-width: 100% !important; padding-bottom: 0 !important;
     }
-    .nh-hero-banner > div:nth-child(3) > div:nth-child(3) { font-size: clamp(0.85rem, 2vw, 1.15rem) !important; margin-bottom: 14px !important; text-align: center !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) > .nh-hero-author { font-size: clamp(0.85rem, 2vw, 1.15rem) !important; margin-bottom: 14px !important; text-align: center !important; }
     /* description: keep it (it fills the space) but clamp + constrain + center */
     .nh-hero-banner div[style*="line-clamp"] { display: -webkit-box !important; -webkit-line-clamp: 3 !important; font-size: clamp(0.85rem, 1.8vw, 1.05rem) !important; line-height: 1.5 !important; margin: 0 auto 18px !important; max-width: 560px !important; text-align: center !important; }
-    .nh-hero-banner > div:nth-child(3) > div:nth-child(4) { justify-content: center !important; margin-bottom: 16px !important; gap: 8px !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) > .nh-hero-tags { justify-content: center !important; margin-bottom: 16px !important; gap: 8px !important; }
     span[style*="border-radius: 20px"][style*="backdrop-filter"] { font-size: clamp(0.6rem, 1.4vw, 0.8rem) !important; padding: 3px 9px !important; }
     /* button + progress row: center + wrap; progress sits under the button on narrow */
-    .nh-hero-banner > div:nth-child(3) > div:last-child { justify-content: center !important; flex-wrap: wrap !important; gap: 16px !important; width: 100% !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) > div:last-child { justify-content: center !important; flex-wrap: wrap !important; gap: 16px !important; width: 100% !important; }
     .nh-hero-play, .nh-hero-read { padding: clamp(9px, 1.6vw, 14px) clamp(20px, 3.2vw, 32px) !important; font-size: clamp(0.9rem, 1.9vw, 1.15rem) !important; border-radius: 10px !important; }
     .nh-hero-banner div[style*="flex: 1; max-width: 320px"] { max-width: 360px !important; flex: 1 1 220px !important; width: 100% !important; }
     #nh-hero-nav { margin-top: 16px !important; }
@@ -1304,20 +1312,19 @@ button.bg-success, button.bg-success *, a.bg-success, a.bg-success *, .abs-btn.b
 
 /* Phones: the cover IS the hero (Pawel). Eyebrow, tag chips and the description
    go; the cover grows to ~60vw; the progress bar shares ONE line with the
-   Continue button (no wrap). nth-child targeting stays valid because hidden
-   children still count for :nth-child. */
+   Continue button (no wrap). */
 @media (max-width: 640px) {
     .nh-hero-banner { padding: 20px 16px 22px !important; }
-    .nh-hero-banner > div:nth-child(3) > div:nth-child(1) { display: none !important; }  /* eyebrow */
+    .nh-hero-banner > div:has(> .nh-hero-title) > div:first-child { display: none !important; }  /* eyebrow */
     .nh-hero-banner .nh-hero-tags { display: none !important; }
     /* div+class ties the line-clamp rule's specificity; later block wins */
     .nh-hero-banner div.nh-hero-desc { display: none !important; }
-    .nh-hero-banner > div:nth-child(4) img { height: var(--nh-hero-cover-h, clamp(220px, 60vw, 330px)) !important; max-width: 84vw !important; }
+    .nh-hero-banner > div:has(> .nh-hero-cover) > .nh-hero-cover { height: var(--nh-hero-cover-h, clamp(220px, 60vw, 330px)) !important; max-width: 84vw !important; }
     .nh-hero-author { margin-bottom: 14px !important; font-size: 0.95rem !important; }
     /* progress bar first, Continue full-width under it (Pawel), explicit
        order on the progress box, not column-reverse, so a Read button keeps
        its place after Play */
-    .nh-hero-banner > div:nth-child(3) > div:last-child { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
+    .nh-hero-banner > div:has(> .nh-hero-title) > div:last-child { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
     .nh-hero-banner div[style*="flex: 1; max-width: 320px"] { order: -1 !important; flex: none !important; width: 100% !important; max-width: none !important; }
     .nh-hero-prog-left, .nh-hero-prog-right { font-size: 0.72rem !important; }
     .nh-hero-play, .nh-hero-read { width: 100% !important; justify-content: center !important; padding: 11px 18px !important; font-size: 0.95rem !important; }
@@ -2854,7 +2861,8 @@ body.nh-selecting .nh-rp-badge { visibility: hidden !important; }
   /* Carousel dots stay 8px tall visually but get a 32px hit area: the padding
      enlarges the box and background-clip keeps the paint in the content box.
      !important because the active-dot colour is written as an inline style. */
-  .nh-dot { height: 32px !important; padding: 12px 4px !important; background-clip: content-box !important; box-sizing: border-box; }
+  /* a tall see-through border makes the dot easy to hit while it still draws as an 8px round dot */
+  .nh-dot { box-sizing: content-box !important; height: 8px !important; padding: 0 !important; border: solid transparent !important; border-width: 12px 3px !important; border-radius: 7px / 16px !important; background-clip: padding-box !important; }
   .nh-sb-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
   /* The podium keeps its three columns on a phone, so the enlarged portraits have
      to come back down or the winner's 104px tile is wider than its column. */

@@ -1,4 +1,4 @@
-/* NanoHive ABS - Early Boot Shim  v1.10.0
+/* NanoHive ABS - Early Boot Shim  v1.11.0
    Runs inline in <head>, right after core.js. Applies the resolved theme
    (baked defaults merged with the user's saved overrides) before first paint,
    and paints the cached home cinematic background as soon as <body> exists,
@@ -118,7 +118,11 @@
     (document.head || document.documentElement).appendChild(st);
 
     var families = ['Spectral:wght@400;500;600;700'];
-    if (s.mainFont && s.mainFont.toLowerCase() !== 'spectral') {
+    if (s.mainFont === 'OpenDyslexic') {
+      var od = document.createElement('link');
+      od.rel = 'stylesheet'; od.id = 'nh-own-font'; od.href = '/_nh/v3/fonts/opendyslexic.css';
+      (document.head || document.documentElement).appendChild(od);
+    } else if (s.mainFont && s.mainFont.toLowerCase() !== 'spectral') {
       families.push(s.mainFont.replace(/ /g, '+') + ':wght@400;500;600;700');
     }
     var fl = document.createElement('link');

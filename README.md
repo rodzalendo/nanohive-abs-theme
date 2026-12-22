@@ -8,24 +8,43 @@ it serves. Nothing touches your ABS container, remove the proxy and you're back 
 Web only (the mobile apps keep working through it, just unthemed).
 
 > [!IMPORTANT]
-> **On Audiobookshelf 3.0?** Update NanoHive to **2.8.3** or newer (`docker compose pull && docker compose up -d`).
-> ABS 3 ships a brand new web client that older NanoHive builds don't work with. Depending on your
-> setup, library pages and playback can fail outright. From 2.8.3 the theme notices ABS 3, pauses
-> itself and you get stock ABS that works, until NanoHive 3 support is ready. Staying on ABS 2.x?
-> Nothing changes for you.
+> **NanoHive 3.0 is out and works with Audiobookshelf 3.** Audiobookshelf 3 replaced its whole web
+> client with a new React one, so the theme was rebuilt for it. The same image works on both:
+> it sees which version it's talking to and serves the right theme. Still on Audiobookshelf 2.x?
+> Update all the same, your look stays as it is.
+>
+> `docker compose pull && docker compose up -d`, then Ctrl+R once in the browser.
+> Moving to Audiobookshelf 3? Update NanoHive first and back up Audiobookshelf before you upgrade it.
+> Your ratings, reviews and theme settings carry over.
 
 |  |  |
 |:--:|:--:|
-| ![Home](docs/main.png) | ![Book details](docs/book.png) |
-| ![Series](docs/series.png) | ![Collections](docs/collections.png) |
-| ![Narrators](docs/narrators.png) | ![Server ranking](docs/ranking.jpg) |
+| ![Home](docs/v3/home.jpg) | ![Home in light mode](docs/v3/home-light.jpg) |
+| ![Book page](docs/v3/book.jpg) | ![Series](docs/v3/series.jpg) |
+| ![Collections](docs/v3/collections.jpg) | ![Narrators](docs/v3/narrators.jpg) |
+| ![Search](docs/v3/search.jpg) | ![Server ranking](docs/ranking.jpg) |
 
-![Settings panel](docs/settings2.png)
+## New in 3.0
+
+On Audiobookshelf 3:
+
+- **Light mode** for every base theme, with a switch in the top bar
+- **Book pages take their colour from the cover**: buttons, stars and progress
+- **New ebook reader**, built from scratch: one page, two pages or scrolling, bookmarks,
+  highlights and notes that follow your account, and three fonts made for easier reading
+- **Yearly book goal** on the home page and in the server ranking
+- **Up next** on the home page: the next book in the series you're reading
+- **Icon sets**: Classic, Line, Thin or Filled
+- **Stop button for Match**: change the provider without waiting for a slow search
+
+On both versions: ratings and settings no longer fail to save when two people save at the same
+moment, and the theme's settings page is now called NanoHive Theme.
 
 ## What you get
 
 **Look**
-- Warm cinematic dark look, 12 base themes, any accent colour, pick your font
+- Warm cinematic look, 12 base themes, any accent colour, pick your font. Light mode on
+  Audiobookshelf 3
 - Real mobile layout: drawer nav, touch-friendly appbar, nothing overflows
 - Home you can rearrange: hero carousel of your in-progress books, expanded Recent Series,
   a "Rate what you finished" row
@@ -67,7 +86,8 @@ Web only (the mobile apps keep working through it, just unthemed).
   shelf and a badge on your avatar; one click (with confirmation) settles them
 
 **Reading and playback**
-- Extended ereader in your theme colours with curated fonts (incl. OpenDyslexic)
+- Ebook reader in your theme colours with curated fonts (incl. OpenDyslexic); bookmarks,
+  highlights and notes on Audiobookshelf 3
 - Autoplay the next book in a series (off by default)
 
 **For admins**
@@ -127,7 +147,7 @@ name (catalog apps sit on networks a custom app can't see).
 ## Configuration
 
 Only `ABS_UPSTREAM` is required. `NH_*` vars are just first-visit defaults; users override them
-in the settings panel, and admins can save better defaults from the UI (Settings → Theme →
+in the settings panel, and admins can save better defaults from the UI (Settings → NanoHive Theme →
 Server Defaults), which also beat the env vars.
 
 | Variable | Default | Notes |
@@ -180,7 +200,7 @@ these same steps. Step by step:
          - "5555"
    ```
 
-2. `docker compose up -d`, then open Settings → Theme → Administration → Goodreads ratings.
+2. `docker compose up -d`, then open Settings → NanoHive Theme → Administration → Goodreads ratings.
    The card looks for the helper by itself (it also checks the metadata providers you set up
    in Audiobookshelf) and says "Goodreads: connected" once found. Running it some other way?
    Paste its address into the card, or set `NH_GOODREADS_UPSTREAM` on the theme container.
@@ -211,7 +231,7 @@ without a trailing slash.
 
 **Importing ratings**: export from StoryGraph (Manage Your Data → Export), Goodreads
 (My Books → Import and export) or Hardcover (Account → Exports, or straight over the API with
-your key), pick the file under Settings → Theme → Books. Matching goes by ISBN/ASIN, then
+your key), pick the file under Settings → NanoHive Theme → Books. Matching goes by ISBN/ASIN, then
 title + author, then a close-match pass, and nothing is written until you confirm the dry-run
 list. Quarter stars survive.
 
@@ -242,6 +262,7 @@ settings require login. Keep that in mind for profile photos.
 | `collection-art.json` | collection icon overrides |
 | `reports.json` | user problem reports |
 | `prefs.json` | each user's settings (follows them between browsers) |
+| `reader-<user>.json` | each user's ebook bookmarks, highlights and notes |
 | `series-covers/`, `series-desc/` | series art + description overrides |
 | `user-avatars/` | profile photos |
 | `logo.*` | uploaded logo |
@@ -262,8 +283,9 @@ handled so `sub_filter` can rewrite, and WebSockets pass through for progress sy
 
 ## Compatibility
 
-The theme targets ABS's current DOM, so a big ABS UI change can break selectors until updated.
-Verified against Audiobookshelf **2.35.1** and **2.36.0**. Open an issue with your ABS version
+One image for both generations of Audiobookshelf. It checks every page and serves the theme built
+for that version. Tested against Audiobookshelf **2.36.0** and **3.0.0**. The theme works on ABS's
+own pages, so a big ABS UI change can break things until it's updated. Open an issue with your ABS version
 if something looks off. Not affiliated with the Audiobookshelf project.
 
 ## Build
@@ -281,4 +303,6 @@ docker build --build-arg NH_MINIFY=false -t nanohive-abs-theme .
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Bundled fonts are under the SIL Open Font License
+([theme3/fonts/LICENSES.txt](theme3/fonts/LICENSES.txt)), icon sets come from Lucide (ISC) and
+Phosphor Icons (MIT).

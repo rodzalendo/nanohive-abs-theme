@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Syntax-check theme scripts
-        run: for f in theme/*.js; do node --check "$f"; done
+        run: for f in theme/*.js theme3/*.js; do node --check "$f"; done
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
