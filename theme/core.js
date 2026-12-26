@@ -1,4 +1,4 @@
-/* NanoHive ABS - Core Theme & Player  v3.146.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.148.0  (injected build) */
 
 (function () {
   'use strict';
@@ -961,15 +961,22 @@ body #nh-custom-progress > div:first-child > div {
 /* ============ CINEMATIC BACKGROUND ============ */
 #nh-cinematic-bg { display: none !important; }
 #nh-home-bg { position: fixed !important; top: -10%; left: -10%; right: -10%; bottom: -10%; z-index: -1 !important; pointer-events: none !important; opacity: 0; transition: opacity 1.6s ease !important; }
-#nh-home-bg .nh-bg-layer { position: absolute !important; inset: 0 !important; background-size: cover !important; background-position: center !important; filter: blur(55px) brightness(0.45) saturate(1.35) !important; opacity: 0; transition: opacity 2.8s ease, filter 1.2s ease !important; will-change: opacity, transform; animation: nh-breathe 20s ease-in-out infinite alternate; }
+#nh-home-bg .nh-bg-layer { position: absolute !important; inset: 0 !important; background-size: cover !important; background-position: center !important; filter: blur(55px) saturate(1.35) !important; opacity: 0; transition: opacity 2.8s steps(28) !important; will-change: opacity, transform; }
+/* The slow drift. A live blur redrawn 60 times a second cost a full CPU core in Firefox, so it only
+   runs on a cover we blurred ONCE ourselves (.nh-baked, see nhBakeCover), in 4 small steps a second
+   (invisible on a picture this soft), with no filter left on it (even a plain brightness() tripled
+   the cost: the dimming is the black under the two tints below), and rests when nobody has touched the page for a minute. */
+#nh-home-bg .nh-bg-layer.nh-baked { filter: none !important; animation: nh-breathe 20s steps(80) infinite alternate; }
 @keyframes nh-breathe { 0% { transform: scale(1.0); } 100% { transform: scale(1.2); } }
+html.nh-rest #nh-home-bg .nh-bg-layer { animation-play-state: paused; }
+html.nh-still #nh-home-bg .nh-bg-layer { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #nh-home-bg .nh-bg-layer.nh-baked { animation: none; } }
 /* Home <-> item mode: gradients can't transition, so BOTH overlays exist stacked and
-   crossfade via opacity (::after = home tint, ::before = lighter item tint); the layer
-   brightness change rides the filter transition above. Previously the gradient and
+   crossfade via opacity (::after = home tint, ::before = lighter item tint), each with its
+   own share of black under it that dims the cover. Previously the gradient and
    filter swapped instantly, a visible snap when opening a book. */
-#nh-home-bg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.5) 0%, rgba(var(--nh-bg-rgb), 0.8) 55%, rgb(var(--nh-bg-rgb)) 100%) !important; opacity: 1; transition: opacity 1.2s ease !important; }
-#nh-home-bg::before { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.3) 0%, rgba(var(--nh-bg-rgb), 0.6) 55%, rgb(var(--nh-bg-rgb)) 100%) !important; opacity: 0; transition: opacity 1.2s ease !important; }
-body.nh-cinematic-item #nh-home-bg .nh-bg-layer { filter: blur(55px) brightness(0.62) saturate(1.3) !important; }
+#nh-home-bg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.5) 0%, rgba(var(--nh-bg-rgb), 0.8) 55%, rgb(var(--nh-bg-rgb)) 100%), rgba(0,0,0,0.55) !important; opacity: 1; transition: opacity 1.2s ease !important; }
+#nh-home-bg::before { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.3) 0%, rgba(var(--nh-bg-rgb), 0.6) 55%, rgb(var(--nh-bg-rgb)) 100%), rgba(0,0,0,0.38) !important; opacity: 0; transition: opacity 1.2s ease !important; }
 body.nh-cinematic-item #nh-home-bg::after { opacity: 0; }
 body.nh-cinematic-item #nh-home-bg::before { opacity: 1; }
 

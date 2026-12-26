@@ -55,7 +55,7 @@ const T = {
   vi: 'Trang trước|Trang sau|Nhỏ hơn|Lớn hơn|Tải trang này xuống|Mục lục|Đánh dấu trang này|Dấu trang|Chữ và trang|Trang|Quay lại {0}|Còn {0} trong chương|Còn {0} trong sách|Sách này không có mục lục.|Tự động|Giấy|Trắng|Đen|Phông chữ|Có chân|Không chân|Của sách|Bố cục|Một trang|Hai trang|Cuộn|Giãn dòng|Lề|Hẹp|Bình thường|Rộng|Căn đều hai bên|Chữ đậm hơn|Chưa lưu gì cả.|Chọn một đoạn chữ để tô sáng hoặc thêm ghi chú.|Tô sáng|Ghi chú|Sao chép|Đã sao chép|Biểu tượng|Cổ điển|Nét|Mảnh|Đặc|Màu từ bìa sách|Các nút và điểm nhấn trên trang sách lấy màu từ bìa.|Tiếp theo|Ẩn Tiếp theo|Mục tiêu sách {0}|Ẩn mục tiêu năm|Đặt mục tiêu|Số sách muốn đọc xong năm nay|Bạn muốn hoàn thành bao nhiêu cuốn sách trong năm nay?|Đã đạt mục tiêu!|Vượt kế hoạch {0} cuốn|Chậm kế hoạch {0} cuốn|Đúng tiến độ|Sáng hoặc tối|Sáng|Tối|Dễ đọc, kể cả với người khó đọc|Đã dừng tìm kiếm. Hãy thay đổi mục bạn muốn ở trên rồi tìm lại.|Đã xong năm {0}|Đánh dấu là đã xong, chưa nghe ở đây|Vượt mục tiêu {0} cuốn'
 };
 
-const out = { __meta: '1.8.0' };
+const out = { __meta: '1.9.1' };
 KEYS.forEach((k) => { out[k] = {}; });
 Object.keys(T).forEach((l) => {
   const row = T[l].split('|');

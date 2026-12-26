@@ -102,7 +102,7 @@ moment, and the theme's settings page is now called NanoHive Theme.
 **Per user, not per device**
 - Everyone gets the settings panel and their choices follow their account, so a shared tablet
   stops handing one person's setup to the next. 40 languages.
-- The panel itself is tidy: five tabs (Style / Main Page / Books / Features / Administration),
+- The panel itself is tidy: five tabs (Look / Home / Library / Ratings & sharing / Server),
   a search box across all of them, and explanations tucked behind small ? buttons.
 
 ## Run it
@@ -200,7 +200,7 @@ these same steps. Step by step:
          - "5555"
    ```
 
-2. `docker compose up -d`, then open Settings → NanoHive Theme → Administration → Goodreads ratings.
+2. `docker compose up -d`, then open Settings → NanoHive Theme → Server → Goodreads ratings.
    The card looks for the helper by itself (it also checks the metadata providers you set up
    in Audiobookshelf) and says "Goodreads: connected" once found. Running it some other way?
    Paste its address into the card, or set `NH_GOODREADS_UPSTREAM` on the theme container.
@@ -231,7 +231,7 @@ without a trailing slash.
 
 **Importing ratings**: export from StoryGraph (Manage Your Data → Export), Goodreads
 (My Books → Import and export) or Hardcover (Account → Exports, or straight over the API with
-your key), pick the file under Settings → NanoHive Theme → Books. Matching goes by ISBN/ASIN, then
+your key), pick the file under Settings → NanoHive Theme → Ratings & sharing. Matching goes by ISBN/ASIN, then
 title + author, then a close-match pass, and nothing is written until you confirm the dry-run
 list. Quarter stars survive.
 

@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Core look  v0.6.1  (injected build) */
+/* NanoHive ABS 3 - Core look  v0.7.0  (injected build) */
 
 /* Runs inline in <head> on ABS 3 (the React/Next.js web client), before ABS
    paints anything. The proxy only inlines this file when the upstream is ABS 3
@@ -37,7 +37,7 @@
     familyStats: true, shareReading: true, shareRatingName: true, shareRatings: true,
     hcSync: false, hcKey: '',
     narratorsCards: true, collectionsPages: true, usersCards: true, statsRanking: true, communityRatings: true,
-    accountPhoto: true, cinematicBg: true, pageTransitions: true,
+    accountPhoto: true, cinematicBg: true, pageTransitions: true, bgMotion: true,
     continueReadingMode: 'combine',
     showRateFinished: true, showMarkFinished: true,
     autoplaySeries: false, finishedTools: true,
@@ -58,6 +58,9 @@
   // Admin kill switches win over personal settings; redesigned pages are the admin's call.
   var LOCKS = { lockRatings: 'showRatings', lockCardRatings: 'showCardRatings', lockGlobalSearch: 'globalSearch', lockHeroCarousel: 'showHeroCarousel' };
   var PAGES = ['narratorsCards', 'collectionsPages', 'usersCards', 'statsRanking', 'accountPhoto', 'cinematicBg', 'pageTransitions', 'communityRatings'];
+  // everyone's own choice too; only the admin's OFF is final
+  var PAGES_OWN = ['cinematicBg', 'pageTransitions'];
+  function forcedPage(k) { return PAGES_OWN.indexOf(k) >= 0 ? SRVUI[k] === false : Object.prototype.hasOwnProperty.call(SRVUI, k); }
 
   // what the proxy may write into the page before first paint (njs look(), keep in step)
   var LOOK_KEYS = ['baseTheme', 'accentColor', 'mainFont', 'fontScale', 'iconSet', 'colorizeLogo', 'showLogoText'];
@@ -118,7 +121,7 @@
     var saved = readSaved(uid);
     Object.keys(saved).forEach(function (k) { s[k] = copy(saved[k]); });
     Object.keys(LOCKS).forEach(function (lk) { if (SRVUI[lk]) s[LOCKS[lk]] = false; });
-    PAGES.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(SRVUI, k)) s[k] = SRVUI[k] !== false; });
+    PAGES.forEach(function (k) { if (forcedPage(k)) s[k] = SRVUI[k] !== false; });
     return s;
   }
 
@@ -386,6 +389,7 @@
       st.textContent = css;
       // ABS's own series cards instead of v2's stacked deck (pages.js and styles.js read this)
       document.documentElement.classList.toggle('nh-stock-series', s.customSeriesCards === false);
+      document.documentElement.classList.toggle('nh-still', s.bgMotion === false);
 
       var families = ['Spectral:wght@400;500;600;700'];
       if (font.toLowerCase() !== 'spectral' && font !== 'OpenDyslexic') families.push(font.replace(/ /g, '+') + ':wght@400;500;600;700');
@@ -407,9 +411,11 @@
     // user's choice: storing them would pin them after the admin changes their mind.
     var forced = {};
     Object.keys(LOCKS).forEach(function (lk) { if (SRVUI[lk]) forced[LOCKS[lk]] = 1; });
-    PAGES.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(SRVUI, k)) forced[k] = 1; });
+    PAGES.forEach(function (k) { if (forcedPage(k)) forced[k] = 1; });
+    var mine = {};
+    try { mine = JSON.parse(localStorage.getItem(keyFor(NH3.uid)) || '{}') || {}; } catch (e) {}
     Object.keys(settings).forEach(function (k) {
-      if (forced[k]) return;
+      if (forced[k]) { if (mine[k] !== undefined) diff[k] = mine[k]; return; }
       if (JSON.stringify(settings[k]) !== JSON.stringify(b[k])) diff[k] = settings[k];
     });
     return diff;
@@ -417,11 +423,11 @@
 
   // Shared with the other theme3 files (they run at the end of <body>).
   var cur = paint(cleanUid(window.NH_USER_ID));
-  var NH3 = window.NH3 = { cfg: CFG, srv: SRV, srvUi: SRVUI, defaults: DEFAULTS, themes: THEMES, lights: LIGHTS, locks: LOCKS, pagesKeys: PAGES, saveHooks: [], repaintHooks: [] };
+  var NH3 = window.NH3 = { cfg: CFG, srv: SRV, srvUi: SRVUI, defaults: DEFAULTS, themes: THEMES, lights: LIGHTS, locks: LOCKS, pagesKeys: PAGES, pagesOwn: PAGES_OWN, saveHooks: [], repaintHooks: [] };
   var adopt = function (c) { NH3.settings = c.settings; NH3.theme = c.theme; NH3.settingsKey = c.settingsKey; NH3.uid = c.uid; return c; };
   adopt(cur);
   NH3.goodreadsUrl = String(SRV.goodreadsUrl || '');
-  NH3.isLocked = function (key) { return Object.keys(LOCKS).some(function (lk) { return LOCKS[lk] === key && SRVUI[lk]; }); };
+  NH3.isLocked = function (key) { return (PAGES_OWN.indexOf(key) >= 0 && SRVUI[key] === false) || Object.keys(LOCKS).some(function (lk) { return LOCKS[lk] === key && !!SRVUI[lk]; }); };
   NH3.baseSettings = baseSettings;
   NH3.repaint = function (newUid) {
     var c = adopt(paint(cleanUid(newUid === undefined ? NH3.uid : newUid)));

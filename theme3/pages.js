@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Page look  v0.8.2  (injected build) */
+/* NanoHive ABS 3 - Page look  v0.8.3  (injected build) */
 
 /* The look NanoHive 2 gives ABS's OWN pages, rebuilt on ABS 3's markup. Runs in <head>
    right after core.js, so the layout is there before the first paint.
@@ -89,6 +89,7 @@
     'body.nh-cinematic ' + P + ' { background-image: none !important; background-color: transparent !important; }',
     // on light pages the backdrop is a pale wash of the cover, not a dimmed one
     ':root.theme-light #nh-home-bg .nh-bg-layer { filter: blur(60px) brightness(1.12) saturate(1.5) !important; }',
+    ':root.theme-light #nh-home-bg .nh-bg-layer.nh-baked { filter: none !important; }',
     ':root.theme-light #nh-home-bg::after { background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.74) 0%, rgba(var(--nh-bg-rgb), 0.9) 55%, rgb(var(--nh-bg-rgb)) 100%) !important; }',
     ':root.theme-light #nh-home-bg::before { background: linear-gradient(180deg, rgba(var(--nh-bg-rgb), 0.62) 0%, rgba(var(--nh-bg-rgb), 0.84) 55%, rgb(var(--nh-bg-rgb)) 100%) !important; }',
     // the side rail too, like v2 (the phone drawer is .fixed and keeps its own surface)
@@ -595,7 +596,7 @@
     POPUP + ' .nh-bg-layer { animation-play-state: paused !important; }',
     // the popup's own full page blur redraws the whole page, bars included, every time something behind it moves
     '.modal.modal-bg, #nh-settings-modal, .nh3-modal-back, #nh-imp-modal, .nh-rt-modal-bg { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
-    POPUP + ' .page-bg-gradient :is(.animate-pulse, .nh-bg-layer):not([role="dialog"] *) { animation: none !important; }',
+    POPUP + ' .page-bg-gradient .animate-pulse:not([role="dialog"] *) { animation: none !important; }',
     POPUP + ' :is(#nh3-x, header.box-shadow-appbar, .player-shell:not(.fullscreen), div.fixed.z-60 > div.rounded-full.border) { background-color: rgba(var(--nh-bg-rgb), 0.96) !important; }',
     POPUP + ' ' + NOTHOME + ':not(:has(> .nh-series-cols)) > :is(#nh3-x, [cy-id="library-toolbar"]) { background-color: rgba(var(--nh-bg-rgb), 0.96) !important; }',
 

@@ -22,7 +22,12 @@
   "abs_LabelTracksMultiTrack": "متعدد المسارات",
   "abs_LabelTracksNone": "لا توجد مسارات",
   "abs_LabelTracks": "المسارات",
-  "abs_HeaderYourStats": "إحصائياتك"
+  "abs_HeaderYourStats": "إحصائياتك",
+  "abs_LabelRecentlyAdded": "المضافة حديثاً",
+  "abs_LabelContinueSeries": "استمرار المسلسلات",
+  "abs_LabelListenAgain": "الاستماع مجدداً",
+  "abs_LabelDiscover": "استكشف",
+  "abs_LabelNewestAuthors": "أجدد المؤلفين"
  },
  "be": {
   "abs_ButtonPrevious": "Папярэдні",
@@ -47,7 +52,12 @@
   "abs_LabelTracksMultiTrack": "Некалькі трэкаў",
   "abs_LabelTracksNone": "Няма трэкаў",
   "abs_LabelTracks": "Трэкі",
-  "abs_HeaderYourStats": "Ваша статыстыка"
+  "abs_HeaderYourStats": "Ваша статыстыка",
+  "abs_LabelRecentlyAdded": "Нядаўна дададзеныя",
+  "abs_LabelContinueSeries": "Працягнуць серыі",
+  "abs_LabelListenAgain": "Паслухаць зноў",
+  "abs_LabelDiscover": "Знаходкі",
+  "abs_LabelNewestAuthors": "Новыя аўтары"
  },
  "bg": {
   "abs_ButtonPrevious": "Предишен",
@@ -72,7 +82,12 @@
   "abs_LabelTracksMultiTrack": "Многоканален",
   "abs_LabelTracksNone": "Няма канали",
   "abs_LabelTracks": "Тракове",
-  "abs_HeaderYourStats": "Вашата статистика"
+  "abs_HeaderYourStats": "Вашата статистика",
+  "abs_LabelRecentlyAdded": "Скорошно добавени",
+  "abs_LabelContinueSeries": "Продължи серии",
+  "abs_LabelListenAgain": "Слушай отново",
+  "abs_LabelDiscover": "Открий",
+  "abs_LabelNewestAuthors": "Най-новите автори"
  },
  "bn": {
   "abs_ButtonPrevious": "পূর্ববর্তী",
@@ -97,7 +112,12 @@
   "abs_LabelTracksMultiTrack": "মাল্টি-ট্র্যাক",
   "abs_LabelTracksNone": "কোন ট্র্যাক নেই",
   "abs_LabelTracks": "ট্র্যাকস",
-  "abs_HeaderYourStats": "আপনার পরিসংখ্যান"
+  "abs_HeaderYourStats": "আপনার পরিসংখ্যান",
+  "abs_LabelRecentlyAdded": "সম্প্রতি যোগ করা হয়েছে",
+  "abs_LabelContinueSeries": "সিরিজ চালিয়ে যান",
+  "abs_LabelListenAgain": "আবার শুনুন",
+  "abs_LabelDiscover": "আবিষ্কার",
+  "abs_LabelNewestAuthors": "নতুন লেখক"
  },
  "ca": {
   "abs_ButtonPrevious": "Anterior",
@@ -122,7 +142,12 @@
   "abs_LabelTracksMultiTrack": "Diverses pistes",
   "abs_LabelTracksNone": "Cap pista",
   "abs_LabelTracks": "Pistes",
-  "abs_HeaderYourStats": "Les vostres estadístiques"
+  "abs_HeaderYourStats": "Les vostres estadístiques",
+  "abs_LabelRecentlyAdded": "Addicions recents",
+  "abs_LabelContinueSeries": "Continuar sèries",
+  "abs_LabelListenAgain": "Escoltar de nou",
+  "abs_LabelDiscover": "Descobrir",
+  "abs_LabelNewestAuthors": "Autors més recents"
  },
  "cs": {
   "abs_ButtonPrevious": "Předchozí",
@@ -147,7 +172,12 @@
   "abs_LabelTracksMultiTrack": "Více stop",
   "abs_LabelTracksNone": "Žádné stopy",
   "abs_LabelTracks": "Stopy",
-  "abs_HeaderYourStats": "Vaše statistiky"
+  "abs_HeaderYourStats": "Vaše statistiky",
+  "abs_LabelRecentlyAdded": "Nedávno přidané",
+  "abs_LabelContinueSeries": "Pokračovat v sérii",
+  "abs_LabelListenAgain": "Poslouchat znovu",
+  "abs_LabelDiscover": "Objevit",
+  "abs_LabelNewestAuthors": "Nejnovější autoři"
  },
  "da": {
   "abs_ButtonPrevious": "Forrige",
@@ -172,7 +202,12 @@
   "abs_LabelTracksMultiTrack": "Flerspors",
   "abs_LabelTracksNone": "Ingen spor",
   "abs_LabelTracks": "Spor",
-  "abs_HeaderYourStats": "Din statistik"
+  "abs_HeaderYourStats": "Din statistik",
+  "abs_LabelRecentlyAdded": "Senest tilføjet",
+  "abs_LabelContinueSeries": "Fortsæt serien",
+  "abs_LabelListenAgain": "Lyt igen",
+  "abs_LabelDiscover": "Opdag",
+  "abs_LabelNewestAuthors": "Nyeste forfattere"
  },
  "de": {
   "abs_ButtonPrevious": "Zurück",
@@ -197,7 +232,12 @@
   "abs_LabelTracksMultiTrack": "Mehrfachdatei",
   "abs_LabelTracksNone": "Keine Dateien",
   "abs_LabelTracks": "Titel",
-  "abs_HeaderYourStats": "Eigene Statistiken"
+  "abs_HeaderYourStats": "Eigene Statistiken",
+  "abs_LabelRecentlyAdded": "Kürzlich hinzugefügt",
+  "abs_LabelContinueSeries": "Serien fortsetzen",
+  "abs_LabelListenAgain": "Erneut anhören",
+  "abs_LabelDiscover": "Entdecken",
+  "abs_LabelNewestAuthors": "Neueste Autoren"
  },
  "el": {
   "abs_ButtonPrevious": "Προηγούμενο",
@@ -222,7 +262,12 @@
   "abs_LabelTracksMultiTrack": "Πολλά κομμάτια",
   "abs_LabelTracksNone": "Χωρίς κομμάτια",
   "abs_LabelTracks": "Κομμάτια",
-  "abs_HeaderYourStats": "Τα Στατιστικά Σας"
+  "abs_HeaderYourStats": "Τα Στατιστικά Σας",
+  "abs_LabelRecentlyAdded": "Προστέθηκαν Πρόσφατα",
+  "abs_LabelContinueSeries": "Συνέχεια Σειράς",
+  "abs_LabelListenAgain": "Επανάληψη Ακρόασης",
+  "abs_LabelDiscover": "Ανακάλυψη",
+  "abs_LabelNewestAuthors": "Πρόσφατοι Συγγραφείς"
  },
  "en": {
   "abs_ButtonPrevious": "Previous",
@@ -247,7 +292,12 @@
   "abs_LabelTracksMultiTrack": "Multi-track",
   "abs_LabelTracksNone": "No tracks",
   "abs_LabelTracks": "Tracks",
-  "abs_HeaderYourStats": "Your Stats"
+  "abs_HeaderYourStats": "Your Stats",
+  "abs_LabelRecentlyAdded": "Recently Added",
+  "abs_LabelContinueSeries": "Continue Series",
+  "abs_LabelListenAgain": "Listen Again",
+  "abs_LabelDiscover": "Discover",
+  "abs_LabelNewestAuthors": "Newest Authors"
  },
  "es": {
   "abs_ButtonPrevious": "Anterior",
@@ -272,7 +322,12 @@
   "abs_LabelTracksMultiTrack": "Varias pistas",
   "abs_LabelTracksNone": "Ninguna pista",
   "abs_LabelTracks": "Pistas",
-  "abs_HeaderYourStats": "Sus estadísticas"
+  "abs_HeaderYourStats": "Sus estadísticas",
+  "abs_LabelRecentlyAdded": "Añadidos recientemente",
+  "abs_LabelContinueSeries": "Continuar series",
+  "abs_LabelListenAgain": "Volver a escuchar",
+  "abs_LabelDiscover": "Descubrir",
+  "abs_LabelNewestAuthors": "Autores más nuevos"
  },
  "et": {
   "abs_ButtonPrevious": "Eelmine",
@@ -297,7 +352,12 @@
   "abs_LabelTracksMultiTrack": "Mitmejälg",
   "abs_LabelTracksNone": "Ühtegi jälgimist",
   "abs_LabelTracks": "Jäljed",
-  "abs_HeaderYourStats": "Sinu statistika"
+  "abs_HeaderYourStats": "Sinu statistika",
+  "abs_LabelRecentlyAdded": "Hiljuti lisatud",
+  "abs_LabelContinueSeries": "Jäta sarja",
+  "abs_LabelListenAgain": "Kuula uuesti",
+  "abs_LabelDiscover": "Avasta",
+  "abs_LabelNewestAuthors": "Uusimad autorid"
  },
  "eu": {
   "abs_ButtonPrevious": "Aurrekoa",
@@ -322,7 +382,12 @@
   "abs_LabelTracksMultiTrack": "Hainbat pista",
   "abs_LabelTracksNone": "Pistarik ez",
   "abs_LabelTracks": "Pistak",
-  "abs_HeaderYourStats": "Zure estatistikak"
+  "abs_HeaderYourStats": "Zure estatistikak",
+  "abs_LabelRecentlyAdded": "Duela gutxi gehituak",
+  "abs_LabelContinueSeries": "Jarraitu seriea",
+  "abs_LabelListenAgain": "Entzun berriro",
+  "abs_LabelDiscover": "Aurkitu",
+  "abs_LabelNewestAuthors": "Egile berrienak"
  },
  "fa": {
   "abs_ButtonPrevious": "قبلی",
@@ -347,7 +412,12 @@
   "abs_LabelTracksMultiTrack": "چندقطعه",
   "abs_LabelTracksNone": "بدون قطعه",
   "abs_LabelTracks": "قطعه‌ها",
-  "abs_HeaderYourStats": "آمار شما"
+  "abs_HeaderYourStats": "آمار شما",
+  "abs_LabelRecentlyAdded": "به‌تازگی افزوده‌شده",
+  "abs_LabelContinueSeries": "ادامهٔ مجموعه",
+  "abs_LabelListenAgain": "دوباره گوش کن",
+  "abs_LabelDiscover": "کشف",
+  "abs_LabelNewestAuthors": "جدیدترین نویسندگان"
  },
  "fi": {
   "abs_ButtonPrevious": "Edellinen",
@@ -372,13 +442,18 @@
   "abs_LabelTracksMultiTrack": "Moniraitainen",
   "abs_LabelTracksNone": "Ei raitoja",
   "abs_LabelTracks": "Raidat",
-  "abs_HeaderYourStats": "Tilastosi"
+  "abs_HeaderYourStats": "Tilastosi",
+  "abs_LabelRecentlyAdded": "Viimeksi lisätyt",
+  "abs_LabelContinueSeries": "Jatka sarjoja",
+  "abs_LabelListenAgain": "Kuuntele uudelleen",
+  "abs_LabelDiscover": "Löydä",
+  "abs_LabelNewestAuthors": "Uusimmat tekijät"
  },
  "fr": {
   "abs_ButtonPrevious": "Précédent",
   "abs_ButtonNext": "Suivant",
-  "abs_ButtonRemoveFromContinueReading": "Ne plus continuer à lire",
-  "abs_ButtonRemoveFromContinueListening": "Ne plus continuer à écouter",
+  "abs_ButtonRemoveFromContinueReading": "Retirer de « Continuer la lecture »",
+  "abs_ButtonRemoveFromContinueListening": "Retirer de « Continuer l’écoute »",
   "abs_ButtonCancel": "Annuler",
   "abs_ButtonRead": "Lire",
   "abs_LabelCover": "Couverture",
@@ -393,11 +468,16 @@
   "abs_LabelLanguage": "Langue",
   "abs_LabelSubtitle": "Sous-titre",
   "abs_LabelChapters": "Chapitres",
-  "abs_LabelTracksSingleTrack": "Piste simple",
-  "abs_LabelTracksMultiTrack": "Piste multiple",
+  "abs_LabelTracksSingleTrack": "Une seule piste",
+  "abs_LabelTracksMultiTrack": "Plusieurs pistes",
   "abs_LabelTracksNone": "Aucune piste",
   "abs_LabelTracks": "Pistes",
-  "abs_HeaderYourStats": "Vos statistiques"
+  "abs_HeaderYourStats": "Vos statistiques",
+  "abs_LabelRecentlyAdded": "Ajouts récents",
+  "abs_LabelContinueSeries": "Continuer les séries",
+  "abs_LabelListenAgain": "Écouter à nouveau",
+  "abs_LabelDiscover": "Découvrir",
+  "abs_LabelNewestAuthors": "Auteurs récents"
  },
  "gu": {
   "abs_ButtonPrevious": "પાછળનું",
@@ -422,7 +502,12 @@
   "abs_LabelTracksMultiTrack": "ઘણા ટ્રૅક",
   "abs_LabelTracksNone": "કોઈ ટ્રૅક નથી",
   "abs_LabelTracks": "ટ્રૅક",
-  "abs_HeaderYourStats": "તમારા આંકડા"
+  "abs_HeaderYourStats": "તમારા આંકડા",
+  "abs_LabelRecentlyAdded": "તાજેતરમાં ઉમેરાયેલ",
+  "abs_LabelContinueSeries": "શ્રેણી ચાલુ રાખો",
+  "abs_LabelListenAgain": "ફરી સાંભળો",
+  "abs_LabelDiscover": "શોધો",
+  "abs_LabelNewestAuthors": "નવીનતમ લેખકો"
  },
  "he": {
   "abs_ButtonPrevious": "קודם",
@@ -447,7 +532,12 @@
   "abs_LabelTracksMultiTrack": "רב-ערוצי",
   "abs_LabelTracksNone": "אין ערוצים",
   "abs_LabelTracks": "רצועות",
-  "abs_HeaderYourStats": "הסטטיסטיקות שלך"
+  "abs_HeaderYourStats": "הסטטיסטיקות שלך",
+  "abs_LabelRecentlyAdded": "נוסף לאחרונה",
+  "abs_LabelContinueSeries": "המשך סדרה",
+  "abs_LabelListenAgain": "האזן שוב",
+  "abs_LabelDiscover": "גלה",
+  "abs_LabelNewestAuthors": "הסופרים האחרונים"
  },
  "hi": {
   "abs_ButtonPrevious": "पिछला",
@@ -472,7 +562,12 @@
   "abs_LabelTracksMultiTrack": "कई ट्रैक",
   "abs_LabelTracksNone": "कोई ट्रैक नहीं",
   "abs_LabelTracks": "ट्रैक",
-  "abs_HeaderYourStats": "आपके आँकड़े"
+  "abs_HeaderYourStats": "आपके आँकड़े",
+  "abs_LabelRecentlyAdded": "हाल में जोड़े गए",
+  "abs_LabelContinueSeries": "श्रृंखला जारी रखें",
+  "abs_LabelListenAgain": "फिर से सुनें",
+  "abs_LabelDiscover": "खोजें",
+  "abs_LabelNewestAuthors": "नवीनतम लेखक"
  },
  "hr": {
   "abs_ButtonPrevious": "Prethodno",
@@ -497,7 +592,12 @@
   "abs_LabelTracksMultiTrack": "Više zvučnih zapisa",
   "abs_LabelTracksNone": "Nema zapisa",
   "abs_LabelTracks": "Zvučni zapisi",
-  "abs_HeaderYourStats": "Vaša statistika"
+  "abs_HeaderYourStats": "Vaša statistika",
+  "abs_LabelRecentlyAdded": "Nedavno dodano",
+  "abs_LabelContinueSeries": "Nastavi serijal",
+  "abs_LabelListenAgain": "Ponovno poslušaj",
+  "abs_LabelDiscover": "Otkrij",
+  "abs_LabelNewestAuthors": "Najnoviji autori"
  },
  "hu": {
   "abs_ButtonPrevious": "Előző",
@@ -522,7 +622,12 @@
   "abs_LabelTracksMultiTrack": "Többsávos",
   "abs_LabelTracksNone": "Nincsenek sávok",
   "abs_LabelTracks": "Sávok",
-  "abs_HeaderYourStats": "Saját statisztikák"
+  "abs_HeaderYourStats": "Saját statisztikák",
+  "abs_LabelRecentlyAdded": "Nemrég hozzáadva",
+  "abs_LabelContinueSeries": "Sorozat folytatása",
+  "abs_LabelListenAgain": "Újrahallgatás",
+  "abs_LabelDiscover": "Felfedezés",
+  "abs_LabelNewestAuthors": "A legújabb szerzők"
  },
  "is": {
   "abs_ButtonPrevious": "Fyrri",
@@ -547,7 +652,12 @@
   "abs_LabelTracksMultiTrack": "Margar skrár",
   "abs_LabelTracksNone": "Engar skrár",
   "abs_LabelTracks": "Skrár",
-  "abs_HeaderYourStats": "Tölfræðin þín"
+  "abs_HeaderYourStats": "Tölfræðin þín",
+  "abs_LabelRecentlyAdded": "Nýlega bætt við",
+  "abs_LabelContinueSeries": "Halda áfram með seríu",
+  "abs_LabelListenAgain": "Hlusta aftur",
+  "abs_LabelDiscover": "Uppgötva",
+  "abs_LabelNewestAuthors": "Nýjustu höfundar"
  },
  "it": {
   "abs_ButtonPrevious": "Precendente",
@@ -572,7 +682,12 @@
   "abs_LabelTracksMultiTrack": "Multi-traccia",
   "abs_LabelTracksNone": "Nessuna traccia",
   "abs_LabelTracks": "Traccia",
-  "abs_HeaderYourStats": "Statistiche personali"
+  "abs_HeaderYourStats": "Statistiche personali",
+  "abs_LabelRecentlyAdded": "Aggiunti recentemente",
+  "abs_LabelContinueSeries": "Continua serie",
+  "abs_LabelListenAgain": "Ascolta ancora",
+  "abs_LabelDiscover": "Scopri",
+  "abs_LabelNewestAuthors": "Nuovi autori"
  },
  "ja": {
   "abs_ButtonPrevious": "前へ",
@@ -597,7 +712,12 @@
   "abs_LabelTracksMultiTrack": "マルチトラック",
   "abs_LabelTracksNone": "トラックなし",
   "abs_LabelTracks": "トラック",
-  "abs_HeaderYourStats": "再生統計"
+  "abs_HeaderYourStats": "再生統計",
+  "abs_LabelRecentlyAdded": "最近追加",
+  "abs_LabelContinueSeries": "シリーズを続ける",
+  "abs_LabelListenAgain": "もう一度聴く",
+  "abs_LabelDiscover": "おすすめ",
+  "abs_LabelNewestAuthors": "最新の作者"
  },
  "ko": {
   "abs_ButtonPrevious": "이전",
@@ -622,7 +742,12 @@
   "abs_LabelTracksMultiTrack": "멀티트랙",
   "abs_LabelTracksNone": "트랙 없음",
   "abs_LabelTracks": "트랙",
-  "abs_HeaderYourStats": "내 통계"
+  "abs_HeaderYourStats": "내 통계",
+  "abs_LabelRecentlyAdded": "최근 추가됨",
+  "abs_LabelContinueSeries": "시리즈 계속하기",
+  "abs_LabelListenAgain": "다시 듣기",
+  "abs_LabelDiscover": "발견",
+  "abs_LabelNewestAuthors": "최신 작가"
  },
  "lt": {
   "abs_ButtonPrevious": "Praeitas",
@@ -647,7 +772,12 @@
   "abs_LabelTracksMultiTrack": "Keli takeliai",
   "abs_LabelTracksNone": "Nėra takelių",
   "abs_LabelTracks": "Takeliai",
-  "abs_HeaderYourStats": "Jūsų statistika"
+  "abs_HeaderYourStats": "Jūsų statistika",
+  "abs_LabelRecentlyAdded": "Naujausiai įkelta",
+  "abs_LabelContinueSeries": "Tęsti seriją",
+  "abs_LabelListenAgain": "Klausytis iš naujo",
+  "abs_LabelDiscover": "Atrask",
+  "abs_LabelNewestAuthors": "Naujausi autoriai"
  },
  "lv": {
   "abs_ButtonPrevious": "Iepriekšējais",
@@ -672,7 +802,12 @@
   "abs_LabelTracksMultiTrack": "Vairāki celiņi",
   "abs_LabelTracksNone": "Nav celiņu",
   "abs_LabelTracks": "Celiņi",
-  "abs_HeaderYourStats": "Tava statistika"
+  "abs_HeaderYourStats": "Tava statistika",
+  "abs_LabelRecentlyAdded": "Nesen pievienots",
+  "abs_LabelContinueSeries": "Turpināt sēriju",
+  "abs_LabelListenAgain": "Klausīties vēlreiz",
+  "abs_LabelDiscover": "Atklāt",
+  "abs_LabelNewestAuthors": "Jaunākie autori"
  },
  "nl": {
   "abs_ButtonPrevious": "Vorige",
@@ -697,7 +832,12 @@
   "abs_LabelTracksMultiTrack": "Multi-spoor",
   "abs_LabelTracksNone": "Geen tracks",
   "abs_LabelTracks": "Audiosporen",
-  "abs_HeaderYourStats": "Je statistieken"
+  "abs_HeaderYourStats": "Je statistieken",
+  "abs_LabelRecentlyAdded": "Recent Toegevoegd",
+  "abs_LabelContinueSeries": "Doorgaan met Serie",
+  "abs_LabelListenAgain": "Opnieuw Beluisteren",
+  "abs_LabelDiscover": "Ontdekken",
+  "abs_LabelNewestAuthors": "Nieuwste Auteurs"
  },
  "no": {
   "abs_ButtonPrevious": "Forrige",
@@ -722,7 +862,12 @@
   "abs_LabelTracksMultiTrack": "Flerspor",
   "abs_LabelTracksNone": "Ingen spor",
   "abs_LabelTracks": "Spor",
-  "abs_HeaderYourStats": "Din statistikk"
+  "abs_HeaderYourStats": "Din statistikk",
+  "abs_LabelRecentlyAdded": "Nylig tillagt",
+  "abs_LabelContinueSeries": "Fortsett serier",
+  "abs_LabelListenAgain": "Lytt igjen",
+  "abs_LabelDiscover": "Oppdag",
+  "abs_LabelNewestAuthors": "Nyeste forfattere"
  },
  "pl": {
   "abs_ButtonPrevious": "Poprzedni",
@@ -747,7 +892,12 @@
   "abs_LabelTracksMultiTrack": "Wielościeżkowy",
   "abs_LabelTracksNone": "Brak utworów",
   "abs_LabelTracks": "Ścieżki",
-  "abs_HeaderYourStats": "Twoje statystyki"
+  "abs_HeaderYourStats": "Twoje statystyki",
+  "abs_LabelRecentlyAdded": "Niedawno dodane",
+  "abs_LabelContinueSeries": "Kontynuuj serię",
+  "abs_LabelListenAgain": "Słuchaj ponownie",
+  "abs_LabelDiscover": "Odkrywaj",
+  "abs_LabelNewestAuthors": "Najnowsi autorzy"
  },
  "pt": {
   "abs_ButtonPrevious": "Anterior",
@@ -772,7 +922,12 @@
   "abs_LabelTracksMultiTrack": "Várias trilhas",
   "abs_LabelTracksNone": "Sem trilha",
   "abs_LabelTracks": "Trilhas",
-  "abs_HeaderYourStats": "Suas Estatísticas"
+  "abs_HeaderYourStats": "Suas Estatísticas",
+  "abs_LabelRecentlyAdded": "Novidades",
+  "abs_LabelContinueSeries": "Continuar Série",
+  "abs_LabelListenAgain": "Escutar novamente",
+  "abs_LabelDiscover": "Descobrir",
+  "abs_LabelNewestAuthors": "Novos Autores"
  },
  "ro": {
   "abs_ButtonPrevious": "Anterior",
@@ -795,9 +950,14 @@
   "abs_LabelChapters": "Capitole",
   "abs_LabelTracksSingleTrack": "O singură pistă",
   "abs_LabelTracksMultiTrack": "Mai multe piste",
-  "abs_LabelTracksNone": "Fără piste",
+  "abs_LabelTracksNone": "Nicio pistă",
   "abs_LabelTracks": "Fișiere audio",
-  "abs_HeaderYourStats": "Progresul tău"
+  "abs_HeaderYourStats": "Progresul tău",
+  "abs_LabelRecentlyAdded": "Adăugate recent",
+  "abs_LabelContinueSeries": "Continuă seria",
+  "abs_LabelListenAgain": "Ascultă din nou",
+  "abs_LabelDiscover": "Descoperă",
+  "abs_LabelNewestAuthors": "Autori noi"
  },
  "ru": {
   "abs_ButtonPrevious": "Предыдущий",
@@ -822,7 +982,12 @@
   "abs_LabelTracksMultiTrack": "Мультитрек",
   "abs_LabelTracksNone": "Нет треков",
   "abs_LabelTracks": "Треков",
-  "abs_HeaderYourStats": "Ваша статистика"
+  "abs_HeaderYourStats": "Ваша статистика",
+  "abs_LabelRecentlyAdded": "Недавно добавленные",
+  "abs_LabelContinueSeries": "Продолжить серию",
+  "abs_LabelListenAgain": "Послушать снова",
+  "abs_LabelDiscover": "Не начато",
+  "abs_LabelNewestAuthors": "Новые авторы"
  },
  "sk": {
   "abs_ButtonPrevious": "Predchádzajúci",
@@ -847,7 +1012,12 @@
   "abs_LabelTracksMultiTrack": "Viacstopová",
   "abs_LabelTracksNone": "Žiadne stopy",
   "abs_LabelTracks": "Stopy",
-  "abs_HeaderYourStats": "Vaše štatistiky"
+  "abs_HeaderYourStats": "Vaše štatistiky",
+  "abs_LabelRecentlyAdded": "Posledné pridané",
+  "abs_LabelContinueSeries": "Pokračovať v sérii",
+  "abs_LabelListenAgain": "Počúvať znova",
+  "abs_LabelDiscover": "Objaviť",
+  "abs_LabelNewestAuthors": "Najnovší autori"
  },
  "sl": {
   "abs_ButtonPrevious": "Prejšnje",
@@ -872,7 +1042,12 @@
   "abs_LabelTracksMultiTrack": "Več posnetkov",
   "abs_LabelTracksNone": "Brez posnetka",
   "abs_LabelTracks": "Posnetki",
-  "abs_HeaderYourStats": "Tvoja statistika"
+  "abs_HeaderYourStats": "Tvoja statistika",
+  "abs_LabelRecentlyAdded": "Nedavno dodano",
+  "abs_LabelContinueSeries": "Nadaljuj s serijo",
+  "abs_LabelListenAgain": "Poslušaj znova",
+  "abs_LabelDiscover": "Odkrij",
+  "abs_LabelNewestAuthors": "Najnovejši avtorji"
  },
  "sv": {
   "abs_ButtonPrevious": "Föregående",
@@ -897,7 +1072,12 @@
   "abs_LabelTracksMultiTrack": "Flera ljudspår",
   "abs_LabelTracksNone": "Inga ljudspår",
   "abs_LabelTracks": "Ljudspår",
-  "abs_HeaderYourStats": "Din statistik"
+  "abs_HeaderYourStats": "Din statistik",
+  "abs_LabelRecentlyAdded": "Nyligen tillagda",
+  "abs_LabelContinueSeries": "Fortsätt med serien",
+  "abs_LabelListenAgain": "Lyssna igen",
+  "abs_LabelDiscover": "Upptäck",
+  "abs_LabelNewestAuthors": "Senast tillagda författare"
  },
  "tr": {
   "abs_ButtonPrevious": "Önceki",
@@ -922,7 +1102,12 @@
   "abs_LabelTracksMultiTrack": "Çoklu parça",
   "abs_LabelTracksNone": "Parça yok",
   "abs_LabelTracks": "Parçalar",
-  "abs_HeaderYourStats": "İstatistiklerin"
+  "abs_HeaderYourStats": "İstatistiklerin",
+  "abs_LabelRecentlyAdded": "Son Eklenenler",
+  "abs_LabelContinueSeries": "Seriye Devam Et",
+  "abs_LabelListenAgain": "Tekrar Dinle",
+  "abs_LabelDiscover": "Keşfet",
+  "abs_LabelNewestAuthors": "En Yeni Yazarlar"
  },
  "uk": {
   "abs_ButtonPrevious": "Попередній",
@@ -947,7 +1132,12 @@
   "abs_LabelTracksMultiTrack": "Декілька доріжок",
   "abs_LabelTracksNone": "Доріжки відсутні",
   "abs_LabelTracks": "Доріжки",
-  "abs_HeaderYourStats": "Ваша статистика"
+  "abs_HeaderYourStats": "Ваша статистика",
+  "abs_LabelRecentlyAdded": "Нещодавно додані",
+  "abs_LabelContinueSeries": "Продовжити серії",
+  "abs_LabelListenAgain": "Слухати знову",
+  "abs_LabelDiscover": "Огляд",
+  "abs_LabelNewestAuthors": "Нові автори"
  },
  "vi": {
   "abs_ButtonPrevious": "Trước",
@@ -972,7 +1162,12 @@
   "abs_LabelTracksMultiTrack": "Nhiều track",
   "abs_LabelTracksNone": "Không có track",
   "abs_LabelTracks": "Bài hát",
-  "abs_HeaderYourStats": "Thống Kê Của Bạn"
+  "abs_HeaderYourStats": "Thống Kê Của Bạn",
+  "abs_LabelRecentlyAdded": "Gần đây thêm vào",
+  "abs_LabelContinueSeries": "Tiếp Tục Series",
+  "abs_LabelListenAgain": "Nghe Lại",
+  "abs_LabelDiscover": "Khám Phá",
+  "abs_LabelNewestAuthors": "Nhà văn mới nhất"
  },
  "zh": {
   "abs_ButtonPrevious": "上一个",
@@ -988,7 +1183,7 @@
   "abs_LabelSeries": "系列",
   "abs_LabelGenres": "流派",
   "abs_LabelTags": "标签",
-  "abs_LabelPublishYear": "发布年份",
+  "abs_LabelPublishYear": "出版年份",
   "abs_LabelPublisher": "出版商",
   "abs_LabelLanguage": "语言",
   "abs_LabelSubtitle": "副标题",
@@ -997,6 +1192,11 @@
   "abs_LabelTracksMultiTrack": "多轨",
   "abs_LabelTracksNone": "没有音轨",
   "abs_LabelTracks": "音轨",
-  "abs_HeaderYourStats": "你的统计数据"
+  "abs_HeaderYourStats": "你的统计数据",
+  "abs_LabelRecentlyAdded": "最近添加",
+  "abs_LabelContinueSeries": "在追系列",
+  "abs_LabelListenAgain": "再次收听",
+  "abs_LabelDiscover": "发现",
+  "abs_LabelNewestAuthors": "最新作者"
  }
 }

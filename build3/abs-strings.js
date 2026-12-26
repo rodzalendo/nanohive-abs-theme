@@ -8,19 +8,20 @@ const dir = process.argv[2], FILE = { en: 'en-us', pt: 'pt-br', vi: 'vi-vn', zh:
 const LANGS = fs.readdirSync(path.join(__dirname, '../theme3/i18n')).map((f) => f.slice(0, -3));
 const KEYS = ('ButtonPrevious ButtonNext ButtonRemoveFromContinueReading ButtonRemoveFromContinueListening ButtonCancel ButtonRead ' +
   'LabelCover LabelDescription LabelAuthor LabelNarrator LabelSeries LabelGenres LabelTags LabelPublishYear LabelPublisher LabelLanguage LabelSubtitle LabelChapters ' +
-  'LabelTracksSingleTrack LabelTracksMultiTrack LabelTracksNone LabelTracks HeaderYourStats').split(' ');
+  'LabelTracksSingleTrack LabelTracksMultiTrack LabelTracksNone LabelTracks HeaderYourStats ' +
+  'LabelRecentlyAdded LabelContinueSeries LabelListenAgain LabelDiscover LabelNewestAuthors').split(' ');
 // in KEYS order, used only where ABS has nothing
 const FILL = {
-  eu: 'Aurrekoa|Hurrengoa|Kendu Irakurtzen jarraitu ataletik|Kendu Entzuten jarraitu ataletik|Utzi|Irakurri|Azala|Deskribapena|Egilea|Narratzailea|Saila|Generoak|Etiketak|Argitaratze-urtea|Argitaletxea|Hizkuntza|Azpititulua|Kapituluak|Pista bakarra|Hainbat pista|Pistarik ez|Pistak|Zure estatistikak',
-  is: 'Fyrri|Næsta|Fjarlægja úr Halda áfram að lesa|Fjarlægja úr Halda áfram að hlusta|Hætta við|Lesa|Kápa|Lýsing|Höfundur|Lesari|Sería|Flokkar|Merki|Útgáfuár|Útgefandi|Tungumál|Undirtitill|Kaflar|Ein skrá|Margar skrár|Engar skrár|Skrár|Tölfræðin þín',
-  fa: 'قبلی|بعدی|حذف از ادامهٔ خواندن|حذف از ادامهٔ شنیدن|لغو|خواندن|جلد|توضیحات|نویسنده|راوی|مجموعه|ژانرها|برچسب‌ها|سال انتشار|ناشر|زبان|زیرعنوان|فصل‌ها|تک‌قطعه|چندقطعه|بدون قطعه|قطعه‌ها|آمار شما',
-  gu: '-|-|-|-|-|-|કવર|વર્ણન|લેખક|વાચક|શ્રેણી|પ્રકારો|ટૅગ|પ્રકાશન વર્ષ|પ્રકાશક|ભાષા|ઉપશીર્ષક|પ્રકરણો|એક ટ્રૅક|ઘણા ટ્રૅક|કોઈ ટ્રૅક નથી|ટ્રૅક|તમારા આંકડા',
-  hi: '-|-|-|-|-|-|कवर|विवरण|लेखक|वाचक|शृंखला|विधाएँ|टैग|प्रकाशन वर्ष|प्रकाशक|भाषा|उपशीर्षक|अध्याय|एक ट्रैक|कई ट्रैक|कोई ट्रैक नहीं|ट्रैक|आपके आँकड़े',
-  lv: 'Iepriekšējais|Nākamais|Noņemt no Turpināt lasīt|Noņemt no Turpināt klausīties|Atcelt|Lasīt|Vāks|Apraksts|Autors|Lasītājs|Sērija|Žanri|Birkas|Izdošanas gads|Izdevējs|Valoda|Apakšvirsraksts|Nodaļas|Viens celiņš|Vairāki celiņi|Nav celiņu|Celiņi|Tava statistika',
-  el: '-|-|-|-|-|-|-|-|-|-|-|-|Ετικέτες|-|Εκδότης|-|Υπότιτλος|-|Ένα κομμάτι|Πολλά κομμάτια|Χωρίς κομμάτια|-|-',
-  ro: '-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|Subtitlu|-|O singură pistă|Mai multe piste|Fără piste|-|-',
-  lt: '-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|Nėra takelių|-|-',
-  vi: '-|-|-|-|-|-|-|-|Tác giả|-|-|-|-|-|-|-|-|-|-|-|-|-|-'
+  eu: 'Aurrekoa|Hurrengoa|Kendu Irakurtzen jarraitu ataletik|Kendu Entzuten jarraitu ataletik|Utzi|Irakurri|Azala|Deskribapena|Egilea|Narratzailea|Saila|Generoak|Etiketak|Argitaratze-urtea|Argitaletxea|Hizkuntza|Azpititulua|Kapituluak|Pista bakarra|Hainbat pista|Pistarik ez|Pistak|Zure estatistikak|Duela gutxi gehituak|Jarraitu seriea|Entzun berriro|Aurkitu|Egile berrienak',
+  is: 'Fyrri|Næsta|Fjarlægja úr Halda áfram að lesa|Fjarlægja úr Halda áfram að hlusta|Hætta við|Lesa|Kápa|Lýsing|Höfundur|Lesari|Sería|Flokkar|Merki|Útgáfuár|Útgefandi|Tungumál|Undirtitill|Kaflar|Ein skrá|Margar skrár|Engar skrár|Skrár|Tölfræðin þín|Nýlega bætt við|Halda áfram með seríu|Hlusta aftur|Uppgötva|Nýjustu höfundar',
+  fa: 'قبلی|بعدی|حذف از ادامهٔ خواندن|حذف از ادامهٔ شنیدن|لغو|خواندن|جلد|توضیحات|نویسنده|راوی|مجموعه|ژانرها|برچسب‌ها|سال انتشار|ناشر|زبان|زیرعنوان|فصل‌ها|تک‌قطعه|چندقطعه|بدون قطعه|قطعه‌ها|آمار شما|به‌تازگی افزوده‌شده|ادامهٔ مجموعه|دوباره گوش کن|کشف|جدیدترین نویسندگان',
+  gu: '-|-|-|-|-|-|કવર|વર્ણન|લેખક|વાચક|શ્રેણી|પ્રકારો|ટૅગ|પ્રકાશન વર્ષ|પ્રકાશક|ભાષા|ઉપશીર્ષક|પ્રકરણો|એક ટ્રૅક|ઘણા ટ્રૅક|કોઈ ટ્રૅક નથી|ટ્રૅક|તમારા આંકડા|તાજેતરમાં ઉમેરાયેલ|શ્રેણી ચાલુ રાખો|ફરી સાંભળો|શોધો|નવીનતમ લેખકો',
+  hi: '-|-|-|-|-|-|कवर|विवरण|लेखक|वाचक|शृंखला|विधाएँ|टैग|प्रकाशन वर्ष|प्रकाशक|भाषा|उपशीर्षक|अध्याय|एक ट्रैक|कई ट्रैक|कोई ट्रैक नहीं|ट्रैक|आपके आँकड़े|हाल में जोड़े गए|श्रृंखला जारी रखें|फिर से सुनें|खोजें|नवीनतम लेखक',
+  lv: 'Iepriekšējais|Nākamais|Noņemt no Turpināt lasīt|Noņemt no Turpināt klausīties|Atcelt|Lasīt|Vāks|Apraksts|Autors|Lasītājs|Sērija|Žanri|Birkas|Izdošanas gads|Izdevējs|Valoda|Apakšvirsraksts|Nodaļas|Viens celiņš|Vairāki celiņi|Nav celiņu|Celiņi|Tava statistika|Nesen pievienots|Turpināt sēriju|Klausīties vēlreiz|Atklāt|Jaunākie autori',
+  el: '-|-|-|-|-|-|-|-|-|-|-|-|Ετικέτες|-|Εκδότης|-|Υπότιτλος|-|Ένα κομμάτι|Πολλά κομμάτια|Χωρίς κομμάτια|-|-|-|-|-|-|-',
+  ro: '-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|Subtitlu|-|O singură pistă|Mai multe piste|Fără piste|-|-|-|-|-|-|-',
+  lt: '-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|Nėra takelių|-|-|-|-|-|-|-',
+  vi: '-|-|-|-|-|-|-|-|Tác giả|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-'
 };
 // ABS says "already read" here
 const FIX = { hi: { ButtonRead: 'पढ़ें' } };
