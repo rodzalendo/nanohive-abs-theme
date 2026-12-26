@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Page look  v0.8.3  (injected build) */
+/* NanoHive ABS 3 - Page look  v0.8.4  (injected build) */
 
 /* The look NanoHive 2 gives ABS's OWN pages, rebuilt on ABS 3's markup. Runs in <head>
    right after core.js, so the layout is there before the first paint.
@@ -370,6 +370,13 @@
     ':is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) :is([role="menuitem"], li[role="option"]) { color: var(--nh-text-2) !important; font-family: var(--nh-sans) !important; border-radius: 9px !important; transition: background-color .12s, color .12s !important; }',
     ':is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) [role="menuitem"] { font-size: 0.78rem !important; padding: 7px 11px !important; }',
     ':is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) :is([role="menuitem"], li[role="option"]) * { color: inherit !important; }',
+    // submenus (#46): level with their row and touching the menu. Our padding left a gap the mouse fell into
+    '[role="menu"].border-black-200.shadow-lg div:has(> [role="menuitem"] + [role="menu"]) { position: relative !important; }',
+    '[role="menu"].border-black-200.shadow-lg div > [role="menu"].border-black-200.shadow-lg { top: -5px !important; left: calc(100% + 4px) !important; right: auto !important; margin: 0 !important; }',
+    '[role="menu"].border-black-200.shadow-lg div > [role="menu"].border-black-200.shadow-lg.rounded-s-md { left: auto !important; right: calc(100% + 4px) !important; }',
+    '[role="menu"].border-black-200.shadow-lg div > [role="menu"].border-black-200.shadow-lg::before { content: ""; position: absolute; top: 0; bottom: 0; left: -7px; width: 7px; }',
+    '[role="menu"].border-black-200.shadow-lg div > [role="menu"].border-black-200.shadow-lg.rounded-s-md::before { left: auto; right: -7px; }',
+    '[role="menu"].border-black-200.shadow-lg div > [role="menu"].border-black-200.shadow-lg [role="menuitem"] p { text-align: start !important; }',
     // never on the icons: they are letters of ABS's own icon fonts
     ':is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) :is([role="menuitem"], li[role="option"]) :not(.abs-icons, .material-symbols) { font-family: inherit !important; }',
     ':is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) :is([role="menuitem"], li[role="option"]):is(:hover, .bg-dropdown-item-focused) { background-color: rgba(255,255,255,0.08) !important; color: var(--nh-text-1) !important; }',

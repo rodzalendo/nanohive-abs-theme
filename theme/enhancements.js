@@ -1,4 +1,4 @@
-/* NanoHive ABS - JS Enhancements  v6.256.1  (injected build) */
+/* NanoHive ABS - JS Enhancements  v6.257.0  (injected build) */
 
 (function () {
   'use strict';
@@ -15303,7 +15303,77 @@
   // at-a-glance "what am I running" readout. Restore it and add the theme version.
   // Bump NH_THEME_VERSION on each release (the composite THEME_VERSION from NH_CONFIG is
   // shown on hover for exact per-file versions).
-  const NH_THEME_VERSION = 'v3.0.2';
+  // --- three dots menus: the way into a submenu (#46) ---
+  // ABS closes a submenu the moment the mouse leaves its row, so a diagonal move
+  // over the next row loses it. While the mouse is heading for the submenu, the
+  // menu does not get to see that it left. Turning away or stopping for 0.3 s ends
+  // that, and the menu then hears about the move after all.
+  (function () {
+    var hold = null, replay = false, trail = [];
+    function subOf(row) {
+      var s = row && row.nextElementSibling;
+      return s && s.tagName === 'DIV' && s.classList.contains('absolute') && s.classList.contains('shadow-lg') ? s : null;
+    }
+    // inside the triangle from where the mouse came from to the submenu's near edge
+    function heading(a, x, y, sub) {
+      var r = sub.getBoundingClientRect(), right = r.left + r.width / 2 > a.x, edge = right ? r.left : r.right;
+      var way = Math.abs(edge - a.x), gone = right ? x - a.x : a.x - x;
+      if (gone <= 0 || !way) return false;
+      var k = Math.min(1, gone / way);
+      return y >= a.y + (r.top - 12 - a.y) * k - 2 && y <= a.y + (r.bottom + 12 - a.y) * k + 2;
+    }
+    function tell(el, type, to) {
+      el.dispatchEvent(new MouseEvent(type, { bubbles: type !== 'mouseleave', cancelable: true, view: window, relatedTarget: to || null, clientX: trail.length ? trail[trail.length - 1].x : 0, clientY: trail.length ? trail[trail.length - 1].y : 0 }));
+    }
+    function release(to, over) {
+      var h = hold;
+      if (!h) return;
+      hold = null; clearTimeout(h.timer);
+      if (!h.row.isConnected) return;
+      replay = true;
+      try {
+        tell(h.row, 'mouseout', to); tell(h.row, 'mouseleave', to);
+        if (over && to) tell(to, 'mouseover', h.row);
+      } finally { replay = false; }
+    }
+    function giveUp() {
+      var p = trail[trail.length - 1], el = p && document.elementFromPoint(p.x, p.y);
+      if (hold && el && hold.row.contains(el)) { clearTimeout(hold.timer); hold = null; return; } // back on the row
+      release(el, true);
+    }
+    function arm() { clearTimeout(hold.timer); hold.timer = setTimeout(giveUp, 300); }
+    function onCross(e) {
+      if (replay || !e.isTrusted) return;
+      var t = e.target;
+      if (!t || t.nodeType !== 1) return;
+      if (!hold) {
+        if (e.type !== 'mouseout' && e.type !== 'mouseleave') return;
+        var row = t.closest('button[role="menuitem"][aria-haspopup], .shadow-lg > .cursor-default'), to = e.relatedTarget;
+        if (!row || (to && row.contains(to))) return;
+        var sub = subOf(row);
+        if (!sub || (to && sub.contains(to))) return;
+        var from = trail[0];
+        if (!from || !heading(from, e.clientX, e.clientY, sub)) return;
+        hold = { row: row, sub: sub, from: from, timer: 0 };
+        arm();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (!hold.sub.isConnected) { clearTimeout(hold.timer); hold = null; return; }
+      if (hold.sub.contains(t) && e.type === 'mouseover') { release(t, false); return; } // arrived
+      if (hold.row.parentNode && (hold.row.contains(t) || hold.sub.contains(t) || t.closest('.border-black-200.shadow-lg'))) e.stopImmediatePropagation();
+    }
+    ['mouseout', 'mouseleave', 'mouseover'].forEach(function (n) { window.addEventListener(n, onCross, true); });
+    window.addEventListener('mousemove', function (e) {
+      var now = e.timeStamp;
+      trail.push({ x: e.clientX, y: e.clientY, t: now });
+      while (trail.length > 2 && now - trail[0].t > 80) trail.shift();
+      if (!hold) return;
+      if (heading(hold.from, e.clientX, e.clientY, hold.sub)) arm(); else giveUp();
+    }, { capture: true, passive: true });
+  })();
+
+  const NH_THEME_VERSION = 'v3.0.3';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The

@@ -1,4 +1,4 @@
-/* NanoHive ABS - Core Theme & Player  v3.148.0  (injected build) */
+/* NanoHive ABS - Core Theme & Player  v3.149.0  (injected build) */
 
 (function () {
   'use strict';
@@ -456,6 +456,11 @@ body.nh-home #toolbar.nh-toolbar-scrolled {
    hover:bg-white/5): identical geometry everywhere. Sort/filter listbox rows keep their
    native padding, they reserve right space for the selected-check icon. */
 .border-black-200.shadow-lg [class*="hover:bg-white"] { padding: 7px 11px !important; }
+/* submenus (#46): level with their row and touching the menu. Our padding left a gap the mouse fell into */
+.border-black-200.shadow-lg > :is([role="menuitem"], .cursor-default) + div.absolute.shadow-lg { top: auto !important; left: 100% !important; margin: -35px 0 0 0 !important; }
+.border-black-200.shadow-lg > :is([role="menuitem"], .cursor-default) + div.absolute.shadow-lg.rounded-l-md { left: auto !important; right: 100% !important; }
+.border-black-200.shadow-lg > :is([role="menuitem"], .cursor-default) + div.absolute.shadow-lg::before { content: ""; position: absolute; top: 0; bottom: 0; left: -7px; width: 7px; }
+.border-black-200.shadow-lg > :is([role="menuitem"], .cursor-default) + div.absolute.shadow-lg.rounded-l-md::before { left: auto; right: -7px; }
 /* Submenu Back rows carry pl-9 to clear their ABSOLUTE arrow_left container,    the unified padding crushed it and the arrow painted over the "B" (Pawel).
    Preserve the clearance wherever ABS asked for it. */
 .border-black-200.shadow-lg [class*="hover:bg-white"][class*="pl-9"] { padding-left: 36px !important; }
