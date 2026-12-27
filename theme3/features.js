@@ -636,7 +636,6 @@
       .nh-hc-miss-row { display: block; font-size: 0.85rem; color: var(--nh-text-2, #d8cfc2); padding: 2px 0; text-decoration: none; }
       .nh-hc-miss-row:hover { color: var(--nh-amber, #e0c27a); }
       /* the three import sources, small caps above the CSV button */
-      .nh-imp-srcs { font-family: var(--nh-sans, system-ui); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nh-muted-2, #9a9085); margin: 0 0 8px; }
       #nh-settings-panel .nh-upload-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--nh-hairline-lit, rgba(255,255,255,0.14)); border-radius: 10px; padding: 9px 16px; color: var(--nh-text-1, #f4eee2); font-size: 0.86rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
       #nh-settings-panel .nh-upload-btn:hover { background: var(--nh-amber-tint, rgba(224,194,122,0.14)); border-color: var(--nh-amber); }
       #nh-settings-panel .nh-subhead { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--nh-muted, #9a9085); margin: 4px 0 6px; }
@@ -1148,7 +1147,7 @@
         </section>
 
         <section class="nh-card">
-          <h2 class="nh-card-title">Hardcover</h2>
+          <h2 class="nh-card-title">${T.hcTitle || PANEL_T.en.hcTitle}</h2>
           <p class="nh-hint" style="margin-top:0;">${T.hcHint}</p>
           <div class="nh-field">
             <label class="nh-label" for="nh-hc-key">${T.hcKeyLbl}</label>
@@ -1169,11 +1168,34 @@
           <div id="nh-hc-miss"></div>
         </section>
 
+        <section class="nh-card">
+          <h2 class="nh-card-title">${T.grTitle || PANEL_T.en.grTitle}</h2>
+          <p class="nh-hint" style="margin-top:0;">${T.grHint || PANEL_T.en.grHint}</p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" id="nh-gr-new" class="nh-upload-btn">${T.grNew || PANEL_T.en.grNew}</button>
+            <button type="button" id="nh-gr-all" class="nh-upload-btn">${T.grAll || PANEL_T.en.grAll}</button>
+          </div>
+          <span class="nh-rt-status" id="nh-gr-status"></span>
+        </section>
+
+        <section class="nh-card">
+          <h2 class="nh-card-title">${T.sgTitle || PANEL_T.en.sgTitle}</h2>
+          <p class="nh-hint" style="margin-top:0;">${T.sgHint || PANEL_T.en.sgHint}</p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" id="nh-sg-new" class="nh-upload-btn">${T.grNew || PANEL_T.en.grNew}</button>
+            <button type="button" id="nh-sg-all" class="nh-upload-btn">${T.grAll || PANEL_T.en.grAll}</button>
+          </div>
+          <span class="nh-rt-status" id="nh-sg-status"></span>
+        </section>
+
       </div>
     `;
 
     configPage.appendChild(panel);
 
+    ['gr', 'sg'].forEach((k) => ['new', 'all'].forEach((w) => {
+      panel.querySelector('#nh-' + k + '-' + w).addEventListener('click', () => nhGrStart(k, w === 'new', panel.querySelector('#nh-' + k + '-status')));
+    }));
     renderThemeButtons(panel.querySelector('#nh-theme-buttons'));
     renderFontButtons(panel.querySelector('#nh-font-buttons'));
     nh3IconButtons(panel.querySelector('#nh-icon-buttons'));
@@ -1600,6 +1622,8 @@
             // and never anyone's Hardcover token or its switch (#26)
             delete merged.hcSync;
             delete merged.hcKey;
+            delete merged.grDone;
+            delete merged.sgDone;
             // the redesigned-pages switches are ADMIN state, not this admin's
             // personal look - a defaults save must not overwrite or drop them
             NH_PAGES_KEYS.forEach(function (k) {
@@ -2128,7 +2152,7 @@
       ['look', T.tabLook, 'palette', [['#nh-theme-buttons', '#nh-tog-bg'], ['#nh-font-buttons', '#nh-in-name']]],
       ['home', T.spViewHome, 'home', [['#nh-home-rows'], ['#nh-tog-herocarousel', '#nh-tog-customseries']]],
       ['library', T.spViewLibrary, 'menu_book', [['#nh-togs-rail', '#nh-tog-gsearch'], ['#nh-tog-seriescards', '#nh-tog-autoplay', '#nh-booksites']]],
-      ['rate', T.tabRate, 'star', [['#nh-tog-ratings', '#nh-imp-mount'], ['#nh-tog-familystats', '#nh-hc-key']]],
+      ['rate', T.tabRate, 'star', [['#nh-tog-ratings', '#nh-imp-mount', '#nh-gr-new', '#nh-sg-new'], ['#nh-tog-familystats', '#nh-hc-key']]],
       ['server', T.tabServer, 'dns', [['#nh-srv-feats', '#nh-srv-save'], ['#nh-soc-flags', '#nh-sesh-list'], ['#nh-cm-url']]],
     ].filter((t) => t[0] !== 'server' || panel.querySelector('.nh-card.nh-tab-admin'));
     const nhShowTab = (id) => {
@@ -6990,7 +7014,7 @@
       const raw = parseFloat(cell(col.stars));
       if (!isFinite(raw) || raw <= 0) { out.unrated++; continue; }
       // The store takes quarter steps, which is exactly StoryGraph's own precision,
-      // so a 3.75 survives intact. Goodreads only ever exports whole stars.
+      // so a 3.75 survives intact. Goodreads has quarter stars too since October 2026.
       const stars = Math.max(0.25, Math.min(5, Math.round(raw * 4) / 4));
       const title = cell(col.title);
       if (!title) { out.unrated++; continue; }
@@ -7258,6 +7282,290 @@
     fetchIndex: nhImpFetchIndex, fetchMine: nhImpFetchMine, write: nhImpWrite,
     open: nhImpOpen
   };
+
+  // ===================== GOODREADS + STORYGRAPH EXPORT =====================
+  // Goodreads closed its API and StoryGraph never had one, so nothing can be sent
+  // there live. This makes the CSV their import pages take: rated and finished books,
+  // in quarter stars (Goodreads has those since October 2026).
+  // Goodreads finds a book by ISBN, or by the Audible ASIN in the same column; books
+  // with neither are listed apart, because it would drop them without a word.
+  // StoryGraph takes a copy of the Goodreads file (its own template, all 24 columns)
+  // and the ISBN is optional there, so books without one go along but are listed apart.
+  // What went into a file is remembered per user as short fingerprints of
+  // book + stars + finish date (+ review), so a changed rating counts as new again.
+  const NH_GR_CAP = 1200; // per site, 4 characters each: the server takes 16 KB of settings in all
+  const NH_GR_TO = {
+    gr: { name: 'Goodreads', mem: 'grDone', none: 'grNone', noneHint: 'grNoneHint', rev: 'grRev', saved: 'grSaved', open: 'grOpen',
+      file: 'goodreads-import.csv', url: 'https://www.goodreads.com/review/import', find: 'https://www.goodreads.com/search?q=' },
+    sg: { name: 'StoryGraph', mem: 'sgDone', none: 'sgNone', noneHint: 'sgNoneHint', rev: 'sgRev', saved: 'sgSaved', open: 'sgOpen',
+      file: 'storygraph-import.csv', url: 'https://app.thestorygraph.com/import-goodreads', find: 'https://app.thestorygraph.com/browse?search_term=', loose: true }
+  };
+  const nhGr = { busy: false };
+
+  function nhGrHash(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h = (h ^ (h >>> 24)) & 0xffffff;
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    return A[h >> 18] + A[(h >> 12) & 63] + A[(h >> 6) & 63] + A[h & 63];
+  }
+  const nhGrLocalKey = (to) => (to.loose ? 'nh-sg-done-' : 'nh-gr-done-') + nhImpMe();
+  function nhGrLoad(to) {
+    const out = {};
+    let local = '';
+    try { local = localStorage.getItem(nhGrLocalKey(to)) || ''; } catch (e) {}
+    [String(nhSettings[to.mem] || ''), local].forEach((s) => {
+      for (let i = 0; i + 4 <= s.length; i += 4) out[s.slice(i, i + 4)] = 1;
+    });
+    return out;
+  }
+  function nhGrSave(to, list) {
+    try { localStorage.setItem(nhGrLocalKey(to), list.join('')); } catch (e) {}
+    nhSettings[to.mem] = list.slice(-NH_GR_CAP).join('');
+    saveSettings();
+  }
+
+  // a number Goodreads can look up: a real ISBN (the check digit has to fit), else the ASIN
+  function nhGrIdent(md) {
+    const parts = (String(md.isbn || '') + ' ' + String(md.asin || '')).split(/[\s,;|]+/);
+    for (let i = 0; i < parts.length; i++) {
+      const v = parts[i].toUpperCase().replace(/^ISBN:?/, '').replace(/-/g, '');
+      if (/^97[89][0-9]{10}$/.test(v)) {
+        let sum = 0;
+        for (let k = 0; k < 13; k++) sum += (+v[k]) * (k % 2 ? 3 : 1);
+        if (sum % 10 === 0) return v;
+      } else if (/^[0-9]{9}[0-9X]$/.test(v)) {
+        const i13 = nhIsbnTo13(v);
+        if (i13 && nhIsbnTo10(i13) === v) return i13;
+      }
+    }
+    return nhImpAsin(md.asin);
+  }
+  const nhGrStars = (v) => (v > 0 ? Math.max(0.25, Math.min(5, Math.round(v * 4) / 4)) : 0);
+  function nhGrDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts), p = (n) => (n < 10 ? '0' : '') + n;
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
+  }
+  const nhGrIsbn = (r) => (/^97[89][0-9]{10}$/.test(r.ident) ? r.ident : '');
+  const nhGrMark = (r, rev) => nhGrHash([r.id, nhGrStars(r.stars), nhGrDate(r.read), rev && r.review ? r.review : ''].join('|'));
+
+  function nhGrCollect() {
+    const me = nhImpMe(), H = { headers: { Authorization: 'Bearer ' + nhSrToken() }, credentials: 'include' };
+    // a failed read must stop the export: a half list would look like a whole one
+    const get = (u) => fetch(u, H).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+    if (!me) return Promise.reject(new Error('no user'));
+    return Promise.all([
+      nhGsLibs().then((libs) => {
+        if (!libs) throw new Error('no libraries');
+        return Promise.all(libs.filter((l) => l.mt === 'book').map((l) => get('/api/libraries/' + l.id + '/items?limit=0').then((j) => ({ lib: l, items: j.results || [] }))));
+      }),
+      get('/_nh/api/ratings').then((j) => (j && j.items) || {}),
+      get('/api/me'),
+      get('/_nh/api/community').then((j) => (j && j.items) || {}).catch(() => ({}))
+    ]).then((res) => {
+      const read = {};
+      (res[2].mediaProgress || []).forEach((p) => { if (p.isFinished && !p.episodeId) read[p.libraryItemId] = p.finishedAt || p.lastUpdate || 0; });
+      const out = [], byKey = {};
+      const norm = (s) => String(s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      res[0].forEach((pack) => pack.items.forEach((it) => {
+        const rt = res[1][it.id] && res[1][it.id][me];
+        const stars = rt && typeof rt.stars === 'number' ? rt.stars : 0;
+        if (!stars && !(it.id in read)) return;
+        const md = (it.media && it.media.metadata) || {}, cm = res[3][it.id];
+        const row = {
+          id: it.id, libId: pack.lib.id, title: md.title || '', author: md.authorName || '', ident: nhGrIdent(md),
+          year: md.publishedYear || '', publisher: md.publisher || '', stars: stars, ts: (rt && rt.ts) || 0,
+          review: (rt && rt.review) || '', read: read[it.id] || 0, added: it.addedAt || 0,
+          url: cm && /^https:\/\/www\.goodreads\.com\//.test(cm.url || '') ? cm.url : ''
+        };
+        // the same book in two libraries is one book on Goodreads
+        const key = norm(md.title) ? [norm(md.title), norm(md.subtitle), norm(md.authorName)].join('|') : it.id;
+        const old = byKey[key];
+        if (!old) { byKey[key] = row; out.push(row); return; }
+        if ((!old.ident && row.ident) || (!nhGrIsbn(old) && nhGrIsbn(row))) { old.ident = row.ident; old.id = row.id; old.libId = row.libId; }
+        if (row.stars && (!old.stars || row.ts > old.ts)) { old.stars = row.stars; old.ts = row.ts; old.review = row.review; }
+        old.read = Math.max(old.read, row.read);
+        old.url = old.url || row.url;
+      }));
+      return out.sort((a, b) => a.title.localeCompare(b.title));
+    });
+  }
+
+  function nhGrCsv(rows, withReviews) {
+    const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = ['Title', 'Author', 'ISBN', 'My Rating', 'Average Rating', 'Publisher', 'Binding', 'Year Published', 'Original Publication Year', 'Date Read', 'Date Added', 'Bookshelves', 'My Review'];
+    return [head.join(',')].concat(rows.map((r) => [
+      r.title, r.author.split(', ')[0], r.ident, nhGrStars(r.stars) || '', '', r.publisher, 'Audiobook', r.year, '', nhGrDate(r.read), '', 'read',
+      withReviews ? r.review.replace(/</g, '&lt;').replace(/\r?\n/g, '<br/>') : ''
+    ].map(cell).join(','))).join('\r\n') + '\r\n';
+  }
+  // StoryGraph's own template: these headings, in this order. Title, Author, My Rating,
+  // Date Added, Exclusive Shelf and Read Count must never be empty.
+  function nhSgCsv(rows, withReviews) {
+    const cell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const head = 'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies';
+    return [head].concat(rows.map((r) => {
+      const who = r.author.split(', ');
+      return ['', r.title, who[0] || 'Unknown', '', who.slice(1).join(', '), '', nhGrIsbn(r), nhGrStars(r.stars), '', r.publisher, 'Audiobook', '', r.year, '',
+        nhGrDate(r.read), nhGrDate(r.added || r.read || Date.now()), '', '', 'read',
+        withReviews ? r.review.replace(/</g, '&lt;').replace(/\r?\n/g, '<br/>') : '', '', '', 1, 0].map(cell).join(',');
+    })).join('\r\n') + '\r\n';
+  }
+  function nhGrDownload(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  function nhGrStart(site, onlyNew, status) {
+    if (nhGr.busy) return;
+    nhGr.busy = true;
+    status.textContent = nhImpT()('impMatching');
+    nhGrCollect()
+      .then((rows) => { status.textContent = ''; nhGrOpen(NH_GR_TO[site], rows, onlyNew); })
+      .catch(() => { status.textContent = nhImpT()('impErrLoad'); })
+      .then(() => { nhGr.busy = false; });
+  }
+
+  function nhGrOpen(to, rows, onlyNew) {
+    nhImpClose();
+    const t = nhImpT(), done = nhGrLoad(to), state = { unrated: true, reviews: false }, picked = {};
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const btn = (cls, txt, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const link = (cls, txt, href) => { const a = el('a', cls, txt); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+    const overlay = el('div', 'nh-gr');
+    overlay.id = 'nh-imp-modal';
+    const bg = el('div', 'nh-imp-bg'), box = el('div', 'nh-imp-box');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', to.name);
+    const onKey = (e) => {
+      if (!overlay.isConnected) { document.removeEventListener('keydown', onKey, true); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    };
+    const close = () => { document.removeEventListener('keydown', onKey, true); nhImpClose(); };
+    document.addEventListener('keydown', onKey, true);
+    bg.addEventListener('click', close);
+    const head = el('div', 'nh-imp-head');
+    head.appendChild(el('span', 'nh-imp-h', to.name));
+    const x = btn('nh-imp-x', '×', close);
+    x.setAttribute('aria-label', t('impCancel'));
+    head.appendChild(x);
+    const tiles = el('div', 'nh-imp-tiles'), opts = el('div', 'nh-imp-opts'), body = el('div', 'nh-imp-body');
+    const foot = el('div', 'nh-imp-foot'), note = el('div', 'nh-gr-note'), acts = el('div', 'nh-imp-acts');
+    const cancel = btn('nh-imp-cancel', t('impCancel'), close), go = btn('nh-imp-go', '', save);
+    acts.appendChild(cancel); acts.appendChild(go);
+    foot.appendChild(note); foot.appendChild(acts);
+    [head, tiles, opts, body, foot].forEach((n) => box.appendChild(n));
+    overlay.appendChild(bg); overlay.appendChild(box);
+
+    const itemUrl = (r) => (window.NH3 ? NH3.base + '/library/' + r.libId + '/item/' + r.id : getBaseNH() + '/item/' + r.id);
+    const option = (label, on, fn) => {
+      const w = el('label', 'nh-imp-opt'), c = el('input');
+      c.type = 'checkbox'; c.checked = on;
+      c.addEventListener('change', () => { fn(c.checked); render(); });
+      w.appendChild(c); w.appendChild(el('span', '', label));
+      opts.appendChild(w);
+    };
+    if (rows.some((r) => !r.stars)) option(t('grUnrated'), true, (v) => { state.unrated = v; });
+    if (rows.some((r) => r.review)) option(t(to.rev), false, (v) => { state.reviews = v; });
+
+    let groups;
+    const isOn = (r) => (r.id in picked ? picked[r.id] : !onlyNew || groups.old.indexOf(r) < 0);
+    const chosen = () => groups.fresh.concat(to.loose ? groups.none : [], groups.old).filter(isOn);
+    function count() {
+      const n = chosen().length;
+      go.textContent = nhImpFmt(t('grGo'), [n]);
+      go.disabled = !n;
+    }
+    function names(r) {
+      const s = el('span', 'nh-imp-src'), b = el('b');
+      b.appendChild(link('', r.title, itemUrl(r)));
+      s.appendChild(b); s.appendChild(el('i', '', r.author));
+      return s;
+    }
+    function section(key, list, hint, side, row) {
+      if (!list.length) return;
+      const sec = el('section', 'nh-imp-sec'), h = el('h3');
+      sec.dataset.group = key;
+      h.appendChild(el('span', '', t(key) + ' (' + list.length + ')'));
+      if (side) h.appendChild(side);
+      sec.appendChild(h);
+      if (hint) sec.appendChild(el('p', 'nh-imp-hint', hint));
+      list.forEach((r) => sec.appendChild(row(r)));
+      body.appendChild(sec);
+    }
+    const findLink = (r) => link('nh-gr-find', to.name + ' ↗', (!to.loose && r.url) || to.find + encodeURIComponent((r.title + ' ' + r.author.split(', ')[0]).trim()));
+    function pickRow(r) {
+      const row = el('div', 'nh-imp-row'), w = el('label', 'nh-imp-cbw'), c = el('input', 'nh-imp-cb');
+      c.type = 'checkbox'; c.checked = isOn(r);
+      c.setAttribute('aria-label', r.title);
+      c.addEventListener('change', () => { picked[r.id] = c.checked; count(); });
+      w.appendChild(c); row.appendChild(w);
+      const st = el('span', 'nh-imp-stars' + (r.stars ? '' : ' nh-gr-nostar'));
+      if (r.stars) st.textContent = nhImpStars(nhGrStars(r.stars));
+      row.appendChild(st);
+      row.appendChild(names(r));
+      row.appendChild(el('span', 'nh-gr-date', nhGrDate(r.read).replace(/\//g, '-')));
+      if (to.loose && !nhGrIsbn(r)) row.appendChild(findLink(r));
+      else row.appendChild(el('span', 'nh-imp-why', nhGrIsbn(r) ? 'ISBN' : 'ASIN'));
+      return row;
+    }
+    function noneRow(r) {
+      const row = el('div', 'nh-imp-row');
+      row.appendChild(el('span', 'nh-imp-stars' + (r.stars ? '' : ' nh-gr-nostar'), r.stars ? nhImpStars(r.stars) : ''));
+      row.appendChild(names(r));
+      row.appendChild(findLink(r));
+      return row;
+    }
+    const allBtn = (list) => btn('nh-imp-all', t('impAll'), () => {
+      const want = list.some((r) => !isOn(r));
+      list.forEach((r) => { picked[r.id] = want; });
+      render();
+    });
+    function render() {
+      const show = rows.filter((r) => r.stars || state.unrated), top = body.scrollTop;
+      groups = { fresh: [], old: [], none: [] };
+      show.forEach((r) => {
+        const old = done[nhGrMark(r, state.reviews)];
+        if (to.loose) (old ? groups.old : nhGrIsbn(r) ? groups.fresh : groups.none).push(r);
+        else (!r.ident ? groups.none : old ? groups.old : groups.fresh).push(r);
+      });
+      tiles.textContent = '';
+      [['fresh', 'grReady', ' nh-imp-ok'], ['none', to.none, ' nh-imp-warn'], ['old', 'grDone', '']].forEach((d) => {
+        const c = el('div', 'nh-imp-tile' + d[2]);
+        c.appendChild(el('div', 'nh-imp-tn', groups[d[0]].length)); c.appendChild(el('div', 'nh-imp-tl', t(d[1])));
+        tiles.appendChild(c);
+      });
+      body.textContent = '';
+      section('grReady', groups.fresh, '', allBtn(groups.fresh), pickRow);
+      if (to.loose) section(to.none, groups.none, t(to.noneHint), allBtn(groups.none), pickRow);
+      else section(to.none, groups.none, t(to.noneHint), btn('nh-imp-all nh-gr-list', t('grList'), () => nhGrDownload('goodreads-no-isbn.csv', nhGrCsv(groups.none, state.reviews))), noneRow);
+      section('grDone', groups.old, '', allBtn(groups.old), pickRow);
+      body.scrollTop = top;
+      count();
+    }
+    function save() {
+      const list = chosen();
+      if (!list.length) return;
+      nhGrDownload(to.file, (to.loose ? nhSgCsv : nhGrCsv)(list, state.reviews));
+      // keep the marks that still fit a book, drop the ones a newer rating replaced
+      const keep = {};
+      rows.forEach((r) => [false, true].forEach((v) => { const m = nhGrMark(r, v); if (done[m]) keep[m] = 1; }));
+      list.forEach((r) => { const m = nhGrMark(r, state.reviews); delete keep[m]; keep[m] = 1; });
+      nhGrSave(to, Object.keys(keep));
+      note.textContent = nhImpFmt(t(to.saved), [list.length]);
+      cancel.textContent = t('impCloseBtn');
+      go.replaceWith(link('nh-imp-go', t(to.open), to.url));
+      box.classList.add('nh-gr-saved');
+    }
+    render();
+    document.body.appendChild(overlay);
+    nhModalLock();
+    box.tabIndex = -1;
+    box.focus({ preventScroll: true });
+  }
 
   // --- the review dialog -------------------------------------------------------
   // A dry run is the whole feature: fuzzy matching against someone's library WILL
@@ -7686,12 +7994,6 @@
     if (!host || host.dataset.nhImp) return;
     host.dataset.nhImp = '1';
     const t = nhImpT();
-    // the supported sources, spelled out above the button (Pawel) - brand
-    // names, no translation needed
-    const srcs = document.createElement('div');
-    srcs.className = 'nh-imp-srcs';
-    srcs.textContent = 'Goodreads · StoryGraph · Hardcover';
-    host.appendChild(srcs);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nh-imp-btn';
@@ -16429,6 +16731,57 @@
     ta.focus();
   }
 
+  // Take books out of a collection. ABS's own list had a button per row; our cover grid
+  // replaces that list, so without this there was no way left to remove a book.
+  // The bar lives inside the grid: the pages hide or count everything else around it.
+  function nhColPickOff(grid) {
+    if (!grid) return;
+    grid.classList.remove('nh-col-picking');
+    const bar = grid.querySelector('.nh-col-pickbar'); if (bar) bar.remove();
+    grid.querySelectorAll('.nh-col-tile').forEach((t) => { t.classList.remove('nh-on'); t.removeAttribute('role'); t.removeAttribute('aria-checked'); });
+  }
+  function nhColPickOn(col, done) {
+    const grid = document.getElementById('nh-col-grid');
+    if (!grid) return;
+    if (grid.classList.contains('nh-col-picking')) { nhColPickOff(grid); return; }
+    const t = nhImpT();
+    const bar = document.createElement('div'); bar.className = 'nh-col-pickbar';
+    const hint = document.createElement('span'); hint.className = 'nh-col-pickhint'; hint.textContent = t('rcHint');
+    const status = document.createElement('span'); status.className = 'nh-rt-status'; status.setAttribute('role', 'status');
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'nh-imp-cancel'; cancel.textContent = t('impCancel');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'nh-imp-go';
+    const picked = () => Array.prototype.map.call(grid.querySelectorAll('.nh-col-tile.nh-on'), (x) => x.dataset.nhId);
+    const count = () => { const n = picked().length; go.textContent = nhImpFmt(t('rcGo'), [n]); go.disabled = !n; };
+    [hint, status, cancel, go].forEach((x) => bar.appendChild(x));
+    grid.classList.add('nh-col-picking');
+    grid.querySelectorAll('.nh-col-tile').forEach((x) => { x.setAttribute('role', 'checkbox'); x.setAttribute('aria-checked', 'false'); });
+    grid.insertBefore(bar, grid.firstChild);
+    if (!grid.dataset.nhPick) {
+      grid.dataset.nhPick = '1';
+      // before the tile's own click, which would open the book
+      grid.addEventListener('click', (e) => {
+        const tile = e.target.closest('.nh-col-tile');
+        if (!tile || !grid.classList.contains('nh-col-picking')) return;
+        e.preventDefault(); e.stopPropagation();
+        tile.setAttribute('aria-checked', String(tile.classList.toggle('nh-on')));
+        if (grid.__nhPickCount) grid.__nhPickCount();
+      }, true);
+    }
+    grid.__nhPickCount = count;
+    cancel.addEventListener('click', () => nhColPickOff(grid));
+    go.addEventListener('click', () => {
+      const ids = picked();
+      if (!ids.length || go.dataset.busy) return;
+      go.dataset.busy = '1'; status.textContent = '…';
+      const fail = () => { status.textContent = '✗'; delete go.dataset.busy; };
+      fetch('/api/collections/' + col.id + '/batch/remove', { method: 'POST', headers: { Authorization: 'Bearer ' + (window.__NH_TOKEN || getTokenNH()), 'Content-Type': 'application/json' }, body: JSON.stringify({ books: ids }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((c2) => { if (!c2) { fail(); return; } nhColPickOff(grid); done(c2); })
+        .catch(fail);
+    });
+    count();
+  }
+
   // Add-books modal for the collection detail page: search books (and authors,   // clicking an author adds all their books), then POST /batch/add. Books already
   // in the collection are shown ticked and non-selectable.
   function nhColAddBooks(col) {
@@ -17065,7 +17418,7 @@
 
     // ---- "Add books" as a title-row action ----
     if (canEdit && actions) {
-      let ab = actions.querySelector(':scope > .nh-col-addbtn');
+      let ab = actions.querySelector(':scope > .nh-col-addbtn:not(.nh-col-rmbtn)');
       if (!ab) {
         ab = document.createElement('button');
         ab.type = 'button'; ab.className = 'nh-col-addbtn';
@@ -17076,6 +17429,16 @@
       const albl = ab.querySelector('.nh-col-addbtn-lbl');
       const want = T.abTitle || PANEL_T.en.abTitle;
       if (albl && albl.textContent !== want) albl.textContent = want;
+      // "Remove books": pick them on the covers (nothing to pick in an empty collection)
+      let rb = actions.querySelector(':scope > .nh-col-rmbtn');
+      if (!rb && books.length) {
+        rb = document.createElement('button');
+        rb.type = 'button'; rb.className = 'nh-col-addbtn nh-col-rmbtn';
+        rb.innerHTML = '<span class="material-symbols">remove</span><span class="nh-col-addbtn-lbl"></span>';
+        rb.addEventListener('click', () => { const c = nhColGet(id); if (c) nhColPickOn(c, nhColSaved); });
+        actions.appendChild(rb);
+      } else if (rb && !books.length) { rb.remove(); rb = null; }
+      if (rb) nhTxt(rb.querySelector('.nh-col-addbtn-lbl'), nhImpT()('rcBtn'));
     }
 
     // ---- the cover grid (rebuilt only when the book set changes) ----
@@ -17084,12 +17447,14 @@
     if (!grid || nhCol.sig !== sig) {
       nhCol.sig = sig;
       if (!grid) { grid = document.createElement('div'); grid.id = 'nh-col-grid'; }
+      nhColPickOff(grid);
       grid.textContent = '';
       books.forEach((b) => {
         const md = (b.media && b.media.metadata) || {};
         const btitle = md.title || '';
         const tile = document.createElement('a');
         tile.className = 'nh-col-tile';
+        tile.dataset.nhId = b.id;
         tile.href = getBaseNH() + '/library/' + (b.libraryId || col.libraryId) + '/item/' + b.id;
         tile.addEventListener('click', (e) => { e.preventDefault(); NH3.go('/library/' + (b.libraryId || col.libraryId) + '/item/' + b.id); });
         const cover = document.createElement('div');

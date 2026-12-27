@@ -35,7 +35,7 @@
     showCustomRecentSeries: true, recentSeriesCount: 12, customSeriesCards: true, showHeroCarousel: true,
     usersSort: 'time',
     familyStats: true, shareReading: true, shareRatingName: true, shareRatings: true,
-    hcSync: false, hcKey: '',
+    hcSync: false, hcKey: '', grDone: '', sgDone: '',
     narratorsCards: true, collectionsPages: true, usersCards: true, statsRanking: true, communityRatings: true,
     accountPhoto: true, cinematicBg: true, pageTransitions: true, bgMotion: true,
     continueReadingMode: 'combine',
@@ -52,7 +52,7 @@
   // Admin-saved server defaults, minus what must never become everyone's default:
   // the old build stamp, the personal consent switches, the personal Hardcover key
   // and the Goodreads helper address (a server fact, not a look). Same rules as ABS 2.
-  var PERSONAL = ['themeVersion', 'familyStats', 'shareReading', 'shareRatingName', 'shareRatings', 'hcSync', 'hcKey', 'goodreadsUrl', 'yearGoal', 'reader', 'themeMode'];
+  var PERSONAL = ['themeVersion', 'familyStats', 'shareReading', 'shareRatingName', 'shareRatings', 'hcSync', 'hcKey', 'grDone', 'sgDone', 'goodreadsUrl', 'yearGoal', 'reader', 'themeMode'];
   var SRVUI = {};
   Object.keys(SRV).forEach(function (k) { if (PERSONAL.indexOf(k) === -1) SRVUI[k] = SRV[k]; });
   // Admin kill switches win over personal settings; redesigned pages are the admin's call.

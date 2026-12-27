@@ -24,7 +24,7 @@
   if (!window.__NH_V3 || !window.NH3) return;
   var NH3 = window.NH3;
 
-  var NH_VERSION = 'v3.0.4';
+  var NH_VERSION = 'v3.0.5';
   var RELEASES = 'https://github.com/rodzalendo/nanohive-abs-theme/releases';
   NH3.version = NH_VERSION;
 

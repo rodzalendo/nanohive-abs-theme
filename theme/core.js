@@ -1709,15 +1709,20 @@ body.nh-narrators-page #app-content .page table { display: none !important; }
 #nh-narrators { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; padding: 4px 4px 120px; }
 .nh-nr-card { display: block; background: linear-gradient(160deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.015) 70%); border: 1px solid var(--nh-hairline, rgba(255,255,255,0.09)); border-radius: 14px; padding: 16px; text-decoration: none; color: inherit; transition: box-shadow 0.18s ease, border-color 0.18s ease; }
 .nh-nr-card:hover { box-shadow: 0 12px 26px rgba(0,0,0,0.4); border-color: rgba(255,255,255,0.2); }
-.nh-nr-covers { position: relative; height: 118px; margin-bottom: 14px; overflow: hidden; border-radius: 8px; }
+/* The stack always fills the tile: first cover at the left edge, last one at the right
+   edge, all on one line. Sizes are shares of the tile, so it holds at any width. */
+.nh-nr-covers { --nr-w: 54%; --nr-last: 46%; --nr-mid: 23%; position: relative; aspect-ratio: 100 / 54; margin-bottom: 14px; }
+html.nh-covers-std .nh-nr-covers { --nr-w: 42%; --nr-last: 58%; --nr-mid: 29%; aspect-ratio: 100 / 67; }
 /* fixed-size boxes: no reflow while covers stream in (the load-time jitter) */
-.nh-nr-cbox { position: absolute; top: 0; display: block; width: 112px; height: 112px; border-radius: 7px; overflow: hidden; box-shadow: 0 6px 14px rgba(0,0,0,0.45); background: rgba(0,0,0,0.25); }
-html.nh-covers-std .nh-nr-cbox { width: 70px; }
+.nh-nr-cbox { position: absolute; top: 0; display: block; width: var(--nr-w); height: 100%; border-radius: 7px; overflow: hidden; box-shadow: 0 6px 14px rgba(0,0,0,0.45); background: rgba(0,0,0,0.25); }
+/* two tall covers are too narrow to reach the right edge without a hole between them */
+html.nh-covers-std .nh-nr-covers:not(:has(.nh-nr-c2)) { --nr-last: 38%; }
 .nh-nr-cbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nh-nr-covers .nh-nr-c0 { left: 0; z-index: 3; }
-.nh-nr-covers .nh-nr-c1 { left: 34%; top: 3px; z-index: 2; filter: brightness(0.85); }
-.nh-nr-covers .nh-nr-c2 { left: 64%; top: 6px; z-index: 1; filter: brightness(0.7); }
-.nh-nr-ph { display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--nh-hairline, rgba(255,255,255,0.09)); font-family: var(--nh-serif), 'Spectral', serif; font-size: 2.4rem; color: var(--nh-amber, #e0c27a); }
+.nh-nr-covers .nh-nr-c1 { left: var(--nr-last); z-index: 2; filter: brightness(0.85); }
+.nh-nr-covers:has(.nh-nr-c2) .nh-nr-c1 { left: var(--nr-mid); }
+.nh-nr-covers .nh-nr-c2 { left: var(--nr-last); z-index: 1; filter: brightness(0.7); }
+.nh-nr-ph { display: flex; align-items: center; justify-content: center; width: 54%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--nh-hairline, rgba(255,255,255,0.09)); font-family: var(--nh-serif), 'Spectral', serif; font-size: 2.4rem; color: var(--nh-amber, #e0c27a); }
 .nh-nr-name { font-family: var(--nh-serif), 'Spectral', serif; font-size: 1.05rem; font-weight: 500; color: #efe9dd; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nh-nr-count2 { font-family: var(--nh-sans, system-ui); font-size: 0.78rem; color: var(--nh-muted-2, #9a9085); margin: 3px 0 0; }
 /* narrators toolbar: right-aligned, pills matching the reskinned dropdowns */
@@ -1869,14 +1874,29 @@ html.nh-covers-std .nh-nr-cbox { width: 70px; }
 #nh-imp-modal .nh-imp-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; background: var(--nh-amber, #e0c27a); transition: width .2s ease; }
 #nh-imp-modal .nh-imp-pt { position: absolute; left: 0; top: 12px; font-size: 0.74rem; color: var(--nh-muted-2, #9a9085); white-space: nowrap; }
 #nh-imp-modal .nh-imp-acts { margin-left: auto; display: flex; gap: 10px; }
-#nh-imp-modal .nh-imp-cancel, #nh-imp-modal .nh-imp-go { font-family: inherit; font-size: 0.86rem; padding: 9px 18px; border-radius: 10px; cursor: pointer; min-height: 38px; border: 1px solid var(--nh-hairline-lit, rgba(255,255,255,0.14)); background: rgba(0,0,0,0.25); color: var(--nh-text-2, #cfc6b8); }
-#nh-imp-modal .nh-imp-cancel:hover { border-color: rgba(255,255,255,0.26); color: #fff; }
-#nh-imp-modal .nh-imp-go { border-color: var(--nh-amber, #e0c27a); color: var(--nh-amber, #e0c27a); }
-#nh-imp-modal .nh-imp-go:hover:not(:disabled) { background: var(--nh-amber, #e0c27a); color: #1a1512; }
-#nh-imp-modal .nh-imp-go:disabled { opacity: 0.4; cursor: default; }
+:is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-cancel, :is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-go { font-family: inherit; font-size: 0.86rem; padding: 9px 18px; border-radius: 10px; cursor: pointer; min-height: 38px; border: 1px solid var(--nh-hairline-lit, rgba(255,255,255,0.14)); background: rgba(0,0,0,0.25); color: var(--nh-text-2, #cfc6b8); }
+:is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-cancel:hover { border-color: rgba(255,255,255,0.26); color: #fff; }
+:is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-go { border-color: var(--nh-amber, #e0c27a); color: var(--nh-amber, #e0c27a); }
+:is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-go:hover:not(:disabled) { background: var(--nh-amber, #e0c27a); color: #1a1512; }
+:is(#nh-imp-modal, .nh-col-pickbar) .nh-imp-go:disabled { opacity: 0.4; cursor: default; }
 #nh-imp-modal .nh-imp-busy .nh-imp-body { opacity: 0.5; pointer-events: none; }
 #nh-imp-modal .nh-imp-result { margin: 18px 0 0; font-family: var(--nh-serif), Georgia, serif; font-size: 1.05rem; color: var(--nh-text-1, #f4eee2); }
 #nh-imp-modal .nh-imp-bad { color: #e08a6a; }
+/* the Goodreads export uses the same dialog */
+#nh-imp-modal.nh-gr .nh-imp-stars { width: 5.6em; }
+#nh-imp-modal .nh-gr-nostar::after { content: none; }
+#nh-imp-modal .nh-imp-src a { color: inherit; text-decoration: none; }
+#nh-imp-modal .nh-imp-src a:hover { color: var(--nh-amber, #e0c27a); }
+#nh-imp-modal .nh-gr-date { flex: none; font-size: 0.76rem; font-variant-numeric: tabular-nums; color: var(--nh-muted-2, #9a9085); }
+#nh-imp-modal .nh-gr-find { flex: none; font-size: 0.78rem; color: var(--nh-amber, #e0c27a); text-decoration: none; }
+#nh-imp-modal .nh-gr-find:hover { text-decoration: underline; }
+#nh-imp-modal .nh-gr-note { flex: 1 1 200px; font-size: 0.86rem; color: var(--nh-text-1, #f4eee2); }
+#nh-imp-modal.nh-gr .nh-imp-foot { flex-wrap: wrap; }
+#nh-imp-modal a.nh-imp-go { display: inline-flex; align-items: center; text-decoration: none; }
+#nh-imp-modal a.nh-imp-go:hover { background: var(--nh-amber, #e0c27a); color: #1a1512; }
+#nh-imp-modal.nh-gr .nh-imp-box:focus { outline: none; }
+@media (max-width: 640px) { #nh-imp-modal.nh-gr .nh-imp-stars { width: auto; } #nh-imp-modal.nh-gr .nh-imp-stars:empty { display: none; } }
+#nh-imp-modal .nh-gr-saved .nh-imp-sec:not([data-group="grNone"]), #nh-imp-modal .nh-gr-saved .nh-imp-opts { opacity: 0.5; pointer-events: none; }
 /* the trigger in the customizations panel */
 .nh-imp-file { display: none; }
 .nh-imp-btn { font-family: var(--nh-sans, system-ui); font-size: 0.86rem; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--nh-hairline-lit, rgba(255,255,255,0.14)); background: rgba(0,0,0,0.25); color: var(--nh-text-2, #cfc6b8); cursor: pointer; min-height: 38px; }
@@ -2024,6 +2044,13 @@ html.nh-covers-std .nh-col-tile .nh-col-cover { aspect-ratio: 1 / 1.6; }
 .nh-col-tile .nh-col-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-family: var(--nh-serif), Georgia, serif; font-size: 0.8rem; color: var(--nh-text-2, #cfc6b8); }
 .nh-col-tile .nh-col-t { font-family: var(--nh-sans, system-ui); font-size: 0.82rem; color: #efe9dc; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .nh-col-tile .nh-col-a { font-family: var(--nh-sans, system-ui); font-size: 0.74rem; color: var(--nh-muted-2, #9a9085); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* picking books to take out of the collection */
+.nh-col-pickbar { grid-column: 1 / -1; position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--nh-ctl-bd, rgba(255,255,255,0.14)); background: var(--nh-raised, #221e1a); box-shadow: 0 8px 20px rgba(0,0,0,0.42); }
+.nh-col-pickhint { flex: 1 1 200px; font-family: var(--nh-sans, system-ui); font-size: 0.86rem; color: var(--nh-text-2, #d8cfc2); }
+#nh-col-grid.nh-col-picking .nh-col-cover::after { content: ''; position: absolute; top: 8px; left: 8px; z-index: 4; width: 22px; height: 22px; box-sizing: border-box; border-radius: 6px; border: 2px solid #fff; background: rgba(0,0,0,0.55); }
+#nh-col-grid.nh-col-picking .nh-col-tile.nh-on .nh-col-cover { outline: 3px solid var(--nh-amber, #e0c27a); outline-offset: 2px; }
+#nh-col-grid.nh-col-picking .nh-col-tile.nh-on .nh-col-cover::after { content: '\\2713'; display: grid; place-items: center; border-color: var(--nh-amber, #e0c27a); background: var(--nh-amber, #e0c27a); color: #181512; font: 700 14px/1 system-ui, sans-serif; }
+@media (max-width: 767px) { .nh-col-pickhint { flex-basis: 100%; } :has(> .nh-col-rmbtn) { row-gap: 10px !important; } }
 .nh-col-count { font-family: var(--nh-sans, system-ui); font-size: 0.82rem; color: var(--nh-muted-2, #9a9085); margin: 0 0 4px; }
 
 /* ---- A10: Collections LANDING page (/library/<id>/bookshelf/collections) ----
@@ -2433,6 +2460,35 @@ body.nh-libstats-cfg #page-wrapper { padding-top: 96px !important; box-sizing: b
 }
 #nh-stats-grid .configContent .abs-btn:hover { background: rgba(255,255,255,0.10) !important; border-color: var(--nh-amber, #e0c27a) !important; color: var(--nh-text-1, #f4eee2) !important; }
 #nh-stats-grid .configContent p[class*="text-white/70"] { color: var(--nh-muted-2, #9a9085) !important; }
+/* The look of the library stats page: no panels, even tiles right on the page. */
+#nh-stats-grid { gap: 32px; }
+#nh-stats-grid .configContent .bg-bg.rounded-md { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible; }
+#nh-stats-grid .configContent .bg-bg.rounded-md + .bg-bg.rounded-md { margin-top: 26px; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 28px; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] > div { justify-content: center; text-align: center; padding: 14px 10px !important; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] > div > div:has(> span.material-symbols) { display: none !important; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] > div > div { padding: 0; min-width: 0; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] p[class*="text-4xl"] { font-size: 1.7rem !important; line-height: 1 !important; }
+#nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="justify-center"] p[class*="text-white/80"] { font-size: 0.72rem !important; letter-spacing: 0.04em; margin-top: 6px; }
+#nh-stats-grid .nh-wk-bars { box-sizing: border-box; height: 236px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 14px 16px; }
+#nh-stats-grid #nh-ys { margin: 0 0 24px; }
+@media (min-width: 768px) {
+  #nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="flex-col"] { gap: 28px; }
+  #nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="flex-col"] > #nh-wk,
+  #nh-stats-grid .configContent .bg-bg.rounded-md > div[class*="flex-col"] > div[class*="w-80"] { flex: 1 1 340px; max-width: none; margin-top: 0; margin-bottom: 0; }
+}
+/* ABS puts the session rows straight after their heading, so the card is drawn behind them */
+#nh-stats-grid .configContent div[class*="w-80"] { position: relative; }
+#nh-stats-grid .configContent div[class*="w-80"]:has(> div:nth-child(2))::before { content: ''; position: absolute; inset: 46px 0 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; pointer-events: none; }
+#nh-stats-grid .configContent div[class*="w-80"] > div:not(:first-child) { padding-inline: 16px; }
+#nh-stats-grid .configContent div[class*="w-80"] > div:nth-child(2) { padding-top: 14px; }
+#nh-stats-grid .configContent div[class*="w-80"] > div:last-child { padding-bottom: 10px; }
+@media (max-width: 767px) {
+  #nh-stats-grid:not(.nh3-our) { padding-left: 14px; padding-right: 14px; }
+  #nh-stats-grid .configContent div[class*="w-80"] { width: 100% !important; max-width: none; margin-left: 0; margin-right: 0; }
+  .nh-ys-fgrid { grid-template-columns: minmax(0, 1fr); }
+}
+#nh-stats-grid > #nh-scoreboard, #nh-libstats > #nh-scoreboard { background: none; border: 0; box-shadow: none; padding: 0; }
 /* ---- the year heatmap ----
    The panel is CSS; the CELLS are not, ABS writes their colour inline, as a
    fixed GitHub-green ramp, so no stylesheet can reach them and they stayed green

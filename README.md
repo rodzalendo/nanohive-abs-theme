@@ -60,6 +60,9 @@ moment, and the theme's settings page is now called NanoHive Theme.
   page.
 - Hardcover sync: paste your API key and every rating you save lands on your Hardcover
   account too, or push the whole library at once
+- Goodreads and StoryGraph export: download a file with your ratings and finished books and
+  upload it there. Send everything, or only what is new or changed. Half and quarter stars are
+  kept, and books without an ISBN are listed on their own so you know which ones to check.
 - See who else is reading or finished a book, with their progress (great for book clubs)
 - Full, half or quarter star steps; podcasts excluded; per-library switches
 

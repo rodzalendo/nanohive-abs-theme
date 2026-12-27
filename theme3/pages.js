@@ -229,6 +229,28 @@
     YS + ' > div.mt-6 > div.flex-col > div.w-full p.text-foreground-muted { font-family: var(--nh-sans, system-ui) !important; color: var(--nh-muted-2, #9a9085) !important; font-size: 0.8rem !important; }',
     YS + ' > div.mt-6 div.bg-heatmap-bg { border: 1px solid rgba(255,255,255,0.07) !important; border-radius: 14px !important; background: rgba(255,255,255,0.03) !important; padding: 14px 10px !important; }',
 
+    // the look of the library stats page: no panels, even tiles right on the page
+    YS + ' > div.mb-8 { margin-bottom: 26px !important; }',
+    YS + ' > div.mb-8 > section, ' + YS + ' > h1, ' + YS + ' > h1 + div.flex, ' + YS + ' > div.mt-6 { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }',
+    YS + ' > div.mb-8 > section > div { padding: 0 !important; }',
+    YS + ' > h1 { padding: 0 0 14px !important; font-size: 1.5rem !important; font-weight: 600 !important; }',
+    YS + ' > h1 + div.flex { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 !important; }',
+    YS + ' > h1 + div.flex > div { justify-content: center; text-align: center; padding: 14px 10px !important; }',
+    YS + ' > h1 + div.flex > div > div:has(> span.material-symbols) { display: none !important; }',
+    YS + ' > h1 + div.flex > div > div { padding: 0 !important; min-width: 0; }',
+    YS + ' > h1 + div.flex p[class*="text-4xl"] { font-size: 1.7rem !important; line-height: 1 !important; }',
+    YS + ' > h1 + div.flex p.text-foreground-muted { font-size: 0.72rem !important; letter-spacing: 0.04em; margin-top: 6px; }',
+    YS + ' > div.mt-6 { padding: 28px 0 0 !important; overflow: visible; }',
+    YS + ' > div.mt-6 > div.flex-col { gap: 28px !important; }',
+    // ABS 3 stacks the parts: "Your listening" must not claim its 720px width as a height
+    YS + ' #nh-ys { flex: none !important; margin: 0 !important; }',
+    YS_ROW + ' ul, ' + YS + ' .nh-wk-bars { box-sizing: border-box; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 14px 16px; }',
+    YS + ' .nh-wk-bars { height: 236px; }',
+    '@media (min-width: 768px) {',
+    YS_ROW + ' { gap: 28px !important; }',
+    YS_ROW + ' > #nh-wk, ' + YS_ROW + ' > div[class*="md:w-80"] { flex: 1 1 340px !important; max-width: none !important; }',
+    '}',
+
     /* ===== a toolbar with nothing in it (author page): v2 had none ===== */
     P + ' > ' + TB + ':not(:has(button, a, input, p, [role])) { display: none !important; }',
     P + ' > ' + TB + ':not(:has(button, a, input, p, [role])) + div { height: 100% !important; }',
@@ -648,7 +670,6 @@
     ':root:is(.theme-dark,.theme-black) .nh-hero-banner { box-shadow: none !important; }',
     // the little covers on a narrator card: the card's own edge cuts the fan, not a box inside it
     '.nh-nr-card { overflow: hidden; }',
-    '.nh-nr-covers { overflow: visible !important; }',
 
     /* ===== the page scrolls under the top bar and the toolbar, like ABS 2 =====
        ABS 3 starts the scroller below them, so their blur had nothing to show. The page
