@@ -27,7 +27,11 @@
   "abs_LabelContinueSeries": "استمرار المسلسلات",
   "abs_LabelListenAgain": "الاستماع مجدداً",
   "abs_LabelDiscover": "استكشف",
-  "abs_LabelNewestAuthors": "أجدد المؤلفين"
+  "abs_LabelNewestAuthors": "أجدد المؤلفين",
+  "abs_LabelNarrators": "الرواة",
+  "abs_LabelEpisodes": "حلقات",
+  "abs_LabelCollections": "مجموعات",
+  "abs_LabelPlaylists": "قوائم التشغيل"
  },
  "be": {
   "abs_ButtonPrevious": "Папярэдні",
@@ -57,7 +61,11 @@
   "abs_LabelContinueSeries": "Працягнуць серыі",
   "abs_LabelListenAgain": "Паслухаць зноў",
   "abs_LabelDiscover": "Знаходкі",
-  "abs_LabelNewestAuthors": "Новыя аўтары"
+  "abs_LabelNewestAuthors": "Новыя аўтары",
+  "abs_LabelNarrators": "Дыктары",
+  "abs_LabelEpisodes": "Выпускі",
+  "abs_LabelCollections": "Калекцыі",
+  "abs_LabelPlaylists": "Плэй-лісты"
  },
  "bg": {
   "abs_ButtonPrevious": "Предишен",
@@ -87,7 +95,11 @@
   "abs_LabelContinueSeries": "Продължи серии",
   "abs_LabelListenAgain": "Слушай отново",
   "abs_LabelDiscover": "Открий",
-  "abs_LabelNewestAuthors": "Най-новите автори"
+  "abs_LabelNewestAuthors": "Най-новите автори",
+  "abs_LabelNarrators": "Разказвачи",
+  "abs_LabelEpisodes": "Епизоди",
+  "abs_LabelCollections": "Колекции",
+  "abs_LabelPlaylists": "Плейлисти"
  },
  "bn": {
   "abs_ButtonPrevious": "পূর্ববর্তী",
@@ -117,7 +129,11 @@
   "abs_LabelContinueSeries": "সিরিজ চালিয়ে যান",
   "abs_LabelListenAgain": "আবার শুনুন",
   "abs_LabelDiscover": "আবিষ্কার",
-  "abs_LabelNewestAuthors": "নতুন লেখক"
+  "abs_LabelNewestAuthors": "নতুন লেখক",
+  "abs_LabelNarrators": "কথক",
+  "abs_LabelEpisodes": "পর্বগুলো",
+  "abs_LabelCollections": "সংগ্রহ",
+  "abs_LabelPlaylists": "প্লেলিস্ট"
  },
  "ca": {
   "abs_ButtonPrevious": "Anterior",
@@ -147,7 +163,11 @@
   "abs_LabelContinueSeries": "Continuar sèries",
   "abs_LabelListenAgain": "Escoltar de nou",
   "abs_LabelDiscover": "Descobrir",
-  "abs_LabelNewestAuthors": "Autors més recents"
+  "abs_LabelNewestAuthors": "Autors més recents",
+  "abs_LabelNarrators": "Narradors",
+  "abs_LabelEpisodes": "Episodis",
+  "abs_LabelCollections": "Col·leccions",
+  "abs_LabelPlaylists": "Llistes de reproducció"
  },
  "cs": {
   "abs_ButtonPrevious": "Předchozí",
@@ -177,7 +197,11 @@
   "abs_LabelContinueSeries": "Pokračovat v sérii",
   "abs_LabelListenAgain": "Poslouchat znovu",
   "abs_LabelDiscover": "Objevit",
-  "abs_LabelNewestAuthors": "Nejnovější autoři"
+  "abs_LabelNewestAuthors": "Nejnovější autoři",
+  "abs_LabelNarrators": "Interpreti",
+  "abs_LabelEpisodes": "Epizody",
+  "abs_LabelCollections": "Kolekce",
+  "abs_LabelPlaylists": "Seznamy skladeb"
  },
  "da": {
   "abs_ButtonPrevious": "Forrige",
@@ -207,7 +231,11 @@
   "abs_LabelContinueSeries": "Fortsæt serien",
   "abs_LabelListenAgain": "Lyt igen",
   "abs_LabelDiscover": "Opdag",
-  "abs_LabelNewestAuthors": "Nyeste forfattere"
+  "abs_LabelNewestAuthors": "Nyeste forfattere",
+  "abs_LabelNarrators": "Oplæsere",
+  "abs_LabelEpisodes": "Afsnit",
+  "abs_LabelCollections": "Samlinger",
+  "abs_LabelPlaylists": "Afspilningslister"
  },
  "de": {
   "abs_ButtonPrevious": "Zurück",
@@ -237,7 +265,11 @@
   "abs_LabelContinueSeries": "Serien fortsetzen",
   "abs_LabelListenAgain": "Erneut anhören",
   "abs_LabelDiscover": "Entdecken",
-  "abs_LabelNewestAuthors": "Neueste Autoren"
+  "abs_LabelNewestAuthors": "Neueste Autoren",
+  "abs_LabelNarrators": "Erzähler",
+  "abs_LabelEpisodes": "Episoden",
+  "abs_LabelCollections": "Sammlungen",
+  "abs_LabelPlaylists": "Wiedergabelisten"
  },
  "el": {
   "abs_ButtonPrevious": "Προηγούμενο",
@@ -267,7 +299,11 @@
   "abs_LabelContinueSeries": "Συνέχεια Σειράς",
   "abs_LabelListenAgain": "Επανάληψη Ακρόασης",
   "abs_LabelDiscover": "Ανακάλυψη",
-  "abs_LabelNewestAuthors": "Πρόσφατοι Συγγραφείς"
+  "abs_LabelNewestAuthors": "Πρόσφατοι Συγγραφείς",
+  "abs_LabelNarrators": "Αφηγητές",
+  "abs_LabelEpisodes": "Επεισόδια",
+  "abs_LabelCollections": "Συλλογές",
+  "abs_LabelPlaylists": "Λίστες αναπαραγωγής"
  },
  "en": {
   "abs_ButtonPrevious": "Previous",
@@ -297,7 +333,11 @@
   "abs_LabelContinueSeries": "Continue Series",
   "abs_LabelListenAgain": "Listen Again",
   "abs_LabelDiscover": "Discover",
-  "abs_LabelNewestAuthors": "Newest Authors"
+  "abs_LabelNewestAuthors": "Newest Authors",
+  "abs_LabelNarrators": "Narrators",
+  "abs_LabelEpisodes": "Episodes",
+  "abs_LabelCollections": "Collections",
+  "abs_LabelPlaylists": "Playlists"
  },
  "es": {
   "abs_ButtonPrevious": "Anterior",
@@ -327,7 +367,11 @@
   "abs_LabelContinueSeries": "Continuar series",
   "abs_LabelListenAgain": "Volver a escuchar",
   "abs_LabelDiscover": "Descubrir",
-  "abs_LabelNewestAuthors": "Autores más nuevos"
+  "abs_LabelNewestAuthors": "Autores más nuevos",
+  "abs_LabelNarrators": "Narradores",
+  "abs_LabelEpisodes": "Episodios",
+  "abs_LabelCollections": "Colecciones",
+  "abs_LabelPlaylists": "Listas de reproducción"
  },
  "et": {
   "abs_ButtonPrevious": "Eelmine",
@@ -357,7 +401,11 @@
   "abs_LabelContinueSeries": "Jäta sarja",
   "abs_LabelListenAgain": "Kuula uuesti",
   "abs_LabelDiscover": "Avasta",
-  "abs_LabelNewestAuthors": "Uusimad autorid"
+  "abs_LabelNewestAuthors": "Uusimad autorid",
+  "abs_LabelNarrators": "Jutustajad",
+  "abs_LabelEpisodes": "Episoodid",
+  "abs_LabelCollections": "Kogud",
+  "abs_LabelPlaylists": "Mänguloendid"
  },
  "eu": {
   "abs_ButtonPrevious": "Aurrekoa",
@@ -387,7 +435,11 @@
   "abs_LabelContinueSeries": "Jarraitu seriea",
   "abs_LabelListenAgain": "Entzun berriro",
   "abs_LabelDiscover": "Aurkitu",
-  "abs_LabelNewestAuthors": "Egile berrienak"
+  "abs_LabelNewestAuthors": "Egile berrienak",
+  "abs_LabelNarrators": "Narratzaileak",
+  "abs_LabelEpisodes": "Atalak",
+  "abs_LabelCollections": "Bildumak",
+  "abs_LabelPlaylists": "Erreprodukzio-zerrendak"
  },
  "fa": {
   "abs_ButtonPrevious": "قبلی",
@@ -417,7 +469,11 @@
   "abs_LabelContinueSeries": "ادامهٔ مجموعه",
   "abs_LabelListenAgain": "دوباره گوش کن",
   "abs_LabelDiscover": "کشف",
-  "abs_LabelNewestAuthors": "جدیدترین نویسندگان"
+  "abs_LabelNewestAuthors": "جدیدترین نویسندگان",
+  "abs_LabelNarrators": "راویان",
+  "abs_LabelEpisodes": "قسمت‌ها",
+  "abs_LabelCollections": "مجموعه‌ها",
+  "abs_LabelPlaylists": "فهرست‌های پخش"
  },
  "fi": {
   "abs_ButtonPrevious": "Edellinen",
@@ -447,7 +503,11 @@
   "abs_LabelContinueSeries": "Jatka sarjoja",
   "abs_LabelListenAgain": "Kuuntele uudelleen",
   "abs_LabelDiscover": "Löydä",
-  "abs_LabelNewestAuthors": "Uusimmat tekijät"
+  "abs_LabelNewestAuthors": "Uusimmat tekijät",
+  "abs_LabelNarrators": "Lukijat",
+  "abs_LabelEpisodes": "Jaksot",
+  "abs_LabelCollections": "Kokoelmat",
+  "abs_LabelPlaylists": "Soittolistat"
  },
  "fr": {
   "abs_ButtonPrevious": "Précédent",
@@ -477,7 +537,11 @@
   "abs_LabelContinueSeries": "Continuer les séries",
   "abs_LabelListenAgain": "Écouter à nouveau",
   "abs_LabelDiscover": "Découvrir",
-  "abs_LabelNewestAuthors": "Auteurs récents"
+  "abs_LabelNewestAuthors": "Auteurs récents",
+  "abs_LabelNarrators": "Narrateurs",
+  "abs_LabelEpisodes": "Épisodes",
+  "abs_LabelCollections": "Collections",
+  "abs_LabelPlaylists": "Listes de lecture"
  },
  "gu": {
   "abs_ButtonPrevious": "પાછળનું",
@@ -507,7 +571,11 @@
   "abs_LabelContinueSeries": "શ્રેણી ચાલુ રાખો",
   "abs_LabelListenAgain": "ફરી સાંભળો",
   "abs_LabelDiscover": "શોધો",
-  "abs_LabelNewestAuthors": "નવીનતમ લેખકો"
+  "abs_LabelNewestAuthors": "નવીનતમ લેખકો",
+  "abs_LabelNarrators": "વર્ણનકારો",
+  "abs_LabelEpisodes": "એપિસોડ્સ",
+  "abs_LabelCollections": "સંગ્રહો",
+  "abs_LabelPlaylists": "પ્લેલિસ્ટ્સ"
  },
  "he": {
   "abs_ButtonPrevious": "קודם",
@@ -537,7 +605,11 @@
   "abs_LabelContinueSeries": "המשך סדרה",
   "abs_LabelListenAgain": "האזן שוב",
   "abs_LabelDiscover": "גלה",
-  "abs_LabelNewestAuthors": "הסופרים האחרונים"
+  "abs_LabelNewestAuthors": "הסופרים האחרונים",
+  "abs_LabelNarrators": "מספרים",
+  "abs_LabelEpisodes": "פרקים",
+  "abs_LabelCollections": "אוספים",
+  "abs_LabelPlaylists": "רשימות השמעה"
  },
  "hi": {
   "abs_ButtonPrevious": "पिछला",
@@ -567,7 +639,11 @@
   "abs_LabelContinueSeries": "श्रृंखला जारी रखें",
   "abs_LabelListenAgain": "फिर से सुनें",
   "abs_LabelDiscover": "खोजें",
-  "abs_LabelNewestAuthors": "नवीनतम लेखक"
+  "abs_LabelNewestAuthors": "नवीनतम लेखक",
+  "abs_LabelNarrators": "वाचक",
+  "abs_LabelEpisodes": "एपिसोड",
+  "abs_LabelCollections": "संग्रह",
+  "abs_LabelPlaylists": "प्लेलिस्ट"
  },
  "hr": {
   "abs_ButtonPrevious": "Prethodno",
@@ -597,7 +673,11 @@
   "abs_LabelContinueSeries": "Nastavi serijal",
   "abs_LabelListenAgain": "Ponovno poslušaj",
   "abs_LabelDiscover": "Otkrij",
-  "abs_LabelNewestAuthors": "Najnoviji autori"
+  "abs_LabelNewestAuthors": "Najnoviji autori",
+  "abs_LabelNarrators": "Pripovjedači",
+  "abs_LabelEpisodes": "Nastavci",
+  "abs_LabelCollections": "Zbirke",
+  "abs_LabelPlaylists": "Popisi za izvođenje"
  },
  "hu": {
   "abs_ButtonPrevious": "Előző",
@@ -627,7 +707,11 @@
   "abs_LabelContinueSeries": "Sorozat folytatása",
   "abs_LabelListenAgain": "Újrahallgatás",
   "abs_LabelDiscover": "Felfedezés",
-  "abs_LabelNewestAuthors": "A legújabb szerzők"
+  "abs_LabelNewestAuthors": "A legújabb szerzők",
+  "abs_LabelNarrators": "Előadók",
+  "abs_LabelEpisodes": "Epizódok",
+  "abs_LabelCollections": "Gyűjtemények",
+  "abs_LabelPlaylists": "Lejátszási listák"
  },
  "is": {
   "abs_ButtonPrevious": "Fyrri",
@@ -657,7 +741,11 @@
   "abs_LabelContinueSeries": "Halda áfram með seríu",
   "abs_LabelListenAgain": "Hlusta aftur",
   "abs_LabelDiscover": "Uppgötva",
-  "abs_LabelNewestAuthors": "Nýjustu höfundar"
+  "abs_LabelNewestAuthors": "Nýjustu höfundar",
+  "abs_LabelNarrators": "Lesarar",
+  "abs_LabelEpisodes": "Þættir",
+  "abs_LabelCollections": "Söfn",
+  "abs_LabelPlaylists": "Spilunarlistar"
  },
  "it": {
   "abs_ButtonPrevious": "Precendente",
@@ -687,7 +775,11 @@
   "abs_LabelContinueSeries": "Continua serie",
   "abs_LabelListenAgain": "Ascolta ancora",
   "abs_LabelDiscover": "Scopri",
-  "abs_LabelNewestAuthors": "Nuovi autori"
+  "abs_LabelNewestAuthors": "Nuovi autori",
+  "abs_LabelNarrators": "Narratori",
+  "abs_LabelEpisodes": "Episodi",
+  "abs_LabelCollections": "Raccolte",
+  "abs_LabelPlaylists": "Playlist"
  },
  "ja": {
   "abs_ButtonPrevious": "前へ",
@@ -717,7 +809,11 @@
   "abs_LabelContinueSeries": "シリーズを続ける",
   "abs_LabelListenAgain": "もう一度聴く",
   "abs_LabelDiscover": "おすすめ",
-  "abs_LabelNewestAuthors": "最新の作者"
+  "abs_LabelNewestAuthors": "最新の作者",
+  "abs_LabelNarrators": "ナレーター",
+  "abs_LabelEpisodes": "エピソード",
+  "abs_LabelCollections": "コレクション",
+  "abs_LabelPlaylists": "プレイリスト"
  },
  "ko": {
   "abs_ButtonPrevious": "이전",
@@ -747,7 +843,11 @@
   "abs_LabelContinueSeries": "시리즈 계속하기",
   "abs_LabelListenAgain": "다시 듣기",
   "abs_LabelDiscover": "발견",
-  "abs_LabelNewestAuthors": "최신 작가"
+  "abs_LabelNewestAuthors": "최신 작가",
+  "abs_LabelNarrators": "내레이터",
+  "abs_LabelEpisodes": "에피소드",
+  "abs_LabelCollections": "컬렉션",
+  "abs_LabelPlaylists": "재생목록"
  },
  "lt": {
   "abs_ButtonPrevious": "Praeitas",
@@ -777,7 +877,11 @@
   "abs_LabelContinueSeries": "Tęsti seriją",
   "abs_LabelListenAgain": "Klausytis iš naujo",
   "abs_LabelDiscover": "Atrask",
-  "abs_LabelNewestAuthors": "Naujausi autoriai"
+  "abs_LabelNewestAuthors": "Naujausi autoriai",
+  "abs_LabelNarrators": "Skaitytojai",
+  "abs_LabelEpisodes": "Epizodai",
+  "abs_LabelCollections": "Kolekcijos",
+  "abs_LabelPlaylists": "Grojaraščiai"
  },
  "lv": {
   "abs_ButtonPrevious": "Iepriekšējais",
@@ -807,7 +911,11 @@
   "abs_LabelContinueSeries": "Turpināt sēriju",
   "abs_LabelListenAgain": "Klausīties vēlreiz",
   "abs_LabelDiscover": "Atklāt",
-  "abs_LabelNewestAuthors": "Jaunākie autori"
+  "abs_LabelNewestAuthors": "Jaunākie autori",
+  "abs_LabelNarrators": "Diktori",
+  "abs_LabelEpisodes": "Epizodes",
+  "abs_LabelCollections": "Kolekcijas",
+  "abs_LabelPlaylists": "Atskaņošanas saraksti"
  },
  "nl": {
   "abs_ButtonPrevious": "Vorige",
@@ -837,7 +945,11 @@
   "abs_LabelContinueSeries": "Doorgaan met Serie",
   "abs_LabelListenAgain": "Opnieuw Beluisteren",
   "abs_LabelDiscover": "Ontdekken",
-  "abs_LabelNewestAuthors": "Nieuwste Auteurs"
+  "abs_LabelNewestAuthors": "Nieuwste Auteurs",
+  "abs_LabelNarrators": "Vertellers",
+  "abs_LabelEpisodes": "Afleveringen",
+  "abs_LabelCollections": "Collecties",
+  "abs_LabelPlaylists": "Afspeellijsten"
  },
  "no": {
   "abs_ButtonPrevious": "Forrige",
@@ -867,7 +979,11 @@
   "abs_LabelContinueSeries": "Fortsett serier",
   "abs_LabelListenAgain": "Lytt igjen",
   "abs_LabelDiscover": "Oppdag",
-  "abs_LabelNewestAuthors": "Nyeste forfattere"
+  "abs_LabelNewestAuthors": "Nyeste forfattere",
+  "abs_LabelNarrators": "Fortellere",
+  "abs_LabelEpisodes": "Episoder",
+  "abs_LabelCollections": "Samlings",
+  "abs_LabelPlaylists": "Spilleliste"
  },
  "pl": {
   "abs_ButtonPrevious": "Poprzedni",
@@ -897,7 +1013,11 @@
   "abs_LabelContinueSeries": "Kontynuuj serię",
   "abs_LabelListenAgain": "Słuchaj ponownie",
   "abs_LabelDiscover": "Odkrywaj",
-  "abs_LabelNewestAuthors": "Najnowsi autorzy"
+  "abs_LabelNewestAuthors": "Najnowsi autorzy",
+  "abs_LabelNarrators": "Lektorzy",
+  "abs_LabelEpisodes": "Epizody",
+  "abs_LabelCollections": "Kolekcje",
+  "abs_LabelPlaylists": "Listy odtwarzania"
  },
  "pt": {
   "abs_ButtonPrevious": "Anterior",
@@ -927,7 +1047,11 @@
   "abs_LabelContinueSeries": "Continuar Série",
   "abs_LabelListenAgain": "Escutar novamente",
   "abs_LabelDiscover": "Descobrir",
-  "abs_LabelNewestAuthors": "Novos Autores"
+  "abs_LabelNewestAuthors": "Novos Autores",
+  "abs_LabelNarrators": "Narradores",
+  "abs_LabelEpisodes": "Episódios",
+  "abs_LabelCollections": "Coleções",
+  "abs_LabelPlaylists": "Listas de Reprodução"
  },
  "ro": {
   "abs_ButtonPrevious": "Anterior",
@@ -957,7 +1081,11 @@
   "abs_LabelContinueSeries": "Continuă seria",
   "abs_LabelListenAgain": "Ascultă din nou",
   "abs_LabelDiscover": "Descoperă",
-  "abs_LabelNewestAuthors": "Autori noi"
+  "abs_LabelNewestAuthors": "Autori noi",
+  "abs_LabelNarrators": "Naratori",
+  "abs_LabelEpisodes": "Episoade",
+  "abs_LabelCollections": "Colecții",
+  "abs_LabelPlaylists": "Liste de redare"
  },
  "ru": {
   "abs_ButtonPrevious": "Предыдущий",
@@ -987,7 +1115,11 @@
   "abs_LabelContinueSeries": "Продолжить серию",
   "abs_LabelListenAgain": "Послушать снова",
   "abs_LabelDiscover": "Не начато",
-  "abs_LabelNewestAuthors": "Новые авторы"
+  "abs_LabelNewestAuthors": "Новые авторы",
+  "abs_LabelNarrators": "Чтецы",
+  "abs_LabelEpisodes": "Выпуски",
+  "abs_LabelCollections": "Коллекции",
+  "abs_LabelPlaylists": "Плейлисты"
  },
  "sk": {
   "abs_ButtonPrevious": "Predchádzajúci",
@@ -1017,7 +1149,11 @@
   "abs_LabelContinueSeries": "Pokračovať v sérii",
   "abs_LabelListenAgain": "Počúvať znova",
   "abs_LabelDiscover": "Objaviť",
-  "abs_LabelNewestAuthors": "Najnovší autori"
+  "abs_LabelNewestAuthors": "Najnovší autori",
+  "abs_LabelNarrators": "Interpreti",
+  "abs_LabelEpisodes": "Epizódy",
+  "abs_LabelCollections": "Zbierky",
+  "abs_LabelPlaylists": "Playlisty"
  },
  "sl": {
   "abs_ButtonPrevious": "Prejšnje",
@@ -1047,7 +1183,11 @@
   "abs_LabelContinueSeries": "Nadaljuj s serijo",
   "abs_LabelListenAgain": "Poslušaj znova",
   "abs_LabelDiscover": "Odkrij",
-  "abs_LabelNewestAuthors": "Najnovejši avtorji"
+  "abs_LabelNewestAuthors": "Najnovejši avtorji",
+  "abs_LabelNarrators": "Bralci",
+  "abs_LabelEpisodes": "Epizode",
+  "abs_LabelCollections": "Zbirke",
+  "abs_LabelPlaylists": "Seznami predvajanja"
  },
  "sv": {
   "abs_ButtonPrevious": "Föregående",
@@ -1077,7 +1217,11 @@
   "abs_LabelContinueSeries": "Fortsätt med serien",
   "abs_LabelListenAgain": "Lyssna igen",
   "abs_LabelDiscover": "Upptäck",
-  "abs_LabelNewestAuthors": "Senast tillagda författare"
+  "abs_LabelNewestAuthors": "Senast tillagda författare",
+  "abs_LabelNarrators": "Uppläsare",
+  "abs_LabelEpisodes": "Avsnitt",
+  "abs_LabelCollections": "Samlingar",
+  "abs_LabelPlaylists": "Spellistor"
  },
  "tr": {
   "abs_ButtonPrevious": "Önceki",
@@ -1107,7 +1251,11 @@
   "abs_LabelContinueSeries": "Seriye Devam Et",
   "abs_LabelListenAgain": "Tekrar Dinle",
   "abs_LabelDiscover": "Keşfet",
-  "abs_LabelNewestAuthors": "En Yeni Yazarlar"
+  "abs_LabelNewestAuthors": "En Yeni Yazarlar",
+  "abs_LabelNarrators": "Anlatıcılar",
+  "abs_LabelEpisodes": "Bölümler",
+  "abs_LabelCollections": "Koleksiyonlar",
+  "abs_LabelPlaylists": "Oynatma Listeleri"
  },
  "uk": {
   "abs_ButtonPrevious": "Попередній",
@@ -1137,7 +1285,11 @@
   "abs_LabelContinueSeries": "Продовжити серії",
   "abs_LabelListenAgain": "Слухати знову",
   "abs_LabelDiscover": "Огляд",
-  "abs_LabelNewestAuthors": "Нові автори"
+  "abs_LabelNewestAuthors": "Нові автори",
+  "abs_LabelNarrators": "Читці",
+  "abs_LabelEpisodes": "Епізодов",
+  "abs_LabelCollections": "Добірки",
+  "abs_LabelPlaylists": "Списки відтворення"
  },
  "vi": {
   "abs_ButtonPrevious": "Trước",
@@ -1167,7 +1319,11 @@
   "abs_LabelContinueSeries": "Tiếp Tục Series",
   "abs_LabelListenAgain": "Nghe Lại",
   "abs_LabelDiscover": "Khám Phá",
-  "abs_LabelNewestAuthors": "Nhà văn mới nhất"
+  "abs_LabelNewestAuthors": "Nhà văn mới nhất",
+  "abs_LabelNarrators": "Các người kể",
+  "abs_LabelEpisodes": "Tập",
+  "abs_LabelCollections": "Các Bộ Sưu Tập",
+  "abs_LabelPlaylists": "Danh sách phát"
  },
  "zh": {
   "abs_ButtonPrevious": "上一个",
@@ -1197,6 +1353,10 @@
   "abs_LabelContinueSeries": "在追系列",
   "abs_LabelListenAgain": "再次收听",
   "abs_LabelDiscover": "发现",
-  "abs_LabelNewestAuthors": "最新作者"
+  "abs_LabelNewestAuthors": "最新作者",
+  "abs_LabelNarrators": "演播者",
+  "abs_LabelEpisodes": "剧集",
+  "abs_LabelCollections": "合集",
+  "abs_LabelPlaylists": "播放列表"
  }
 }

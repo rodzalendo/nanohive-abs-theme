@@ -24,7 +24,7 @@
   if (!window.__NH_V3 || !window.NH3) return;
   var NH3 = window.NH3;
 
-  var NH_VERSION = 'v3.0.3';
+  var NH_VERSION = 'v3.0.4';
   var RELEASES = 'https://github.com/rodzalendo/nanohive-abs-theme/releases';
   NH3.version = NH_VERSION;
 
@@ -411,12 +411,17 @@
   // started: nothing runs before React has taken the page over (see start below),
   // a timer or a late fetch calling schedule() early must not touch the DOM
   var queued = false, running = false, started = false;
+  // Safety net: changes a pass makes itself may ask for 3 more passes in a row,
+  // then only the heartbeat goes on. A write that forgets to compare first can
+  // no longer keep the page (and the CPU) busy forever.
+  var obs = null, ownRow = 0;
   function runTasks() {
     queued = false;
     if (!started) return;
     running = true;
     tasks.forEach(function (fn) { try { fn(); } catch (e) { if (window.console) console.warn('[NanoHive]', e); } });
     running = false;
+    if (obs && obs.takeRecords().length && ownRow < 3) { ownRow++; schedule(); }
   }
   function schedule() {
     if (queued) return;
@@ -899,7 +904,8 @@
       syncUser();
       NH3.onRoute(syncUser);
       runTasks();
-      new MutationObserver(function () { if (!running) schedule(); }).observe(document.body, { childList: true, subtree: true });
+      obs = new MutationObserver(function () { ownRow = 0; if (!running) schedule(); });
+      obs.observe(document.body, { childList: true, subtree: true });
       NH3.onRoute(schedule);
     });
   }, 0);

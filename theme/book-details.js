@@ -1021,9 +1021,10 @@
   // dependent, which is why another machine looked fine). Measure the actual
   // ink of the rendered glyph against the font's line box with canvas metrics
   // and counter-shift the element by exactly that difference.
-  function nhRtStarNudge(el) {
+  function nhRtStarNudge(el, tries) {
     try {
-      if (!el.isConnected) { requestAnimationFrame(function () { nhRtStarNudge(el); }); return; }
+      // stars replaced before they reached the page never connect: stop waiting after ~1s
+      if (!el.isConnected) { const n = (tries || 0) + 1; if (n < 60) requestAnimationFrame(function () { nhRtStarNudge(el, n); }); return; }
       const cs = getComputedStyle(el);
       const ctx2 = (nhRtStarNudge._c = nhRtStarNudge._c || document.createElement('canvas').getContext('2d'));
       ctx2.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' / ' + cs.lineHeight + ' ' + cs.fontFamily;
@@ -1998,6 +1999,12 @@
   // (dataset markers guard every mutation), so settled pages go quiet.
   let bdTickQueued = false;
   let bdLastTickAt = 0;
+  // same safety net as enhancements.js: own changes ask for 3 more passes at most
+  let bdTickObs = null, bdOwnRow = 0;
+  function bdTick() {
+    try { enhanceBookDetails(); } catch (e) {}
+    if (bdTickObs && bdTickObs.takeRecords().length && bdOwnRow < 3) { bdOwnRow++; bdQueueTick(); }
+  }
   function bdQueueTick() {
     if (bdTickQueued) return;
     bdTickQueued = true;
@@ -2006,13 +2013,14 @@
       setTimeout(() => {
         bdTickQueued = false;
         bdLastTickAt = Date.now();
-        try { enhanceBookDetails(); } catch (e) {}
+        bdTick();
       }, wait);
     });
   }
   try {
-    new MutationObserver(bdQueueTick).observe(document.documentElement, { childList: true, subtree: true });
+    bdTickObs = new MutationObserver(() => { bdOwnRow = 0; bdQueueTick(); });
+    bdTickObs.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
   // Heartbeat fallback for non-DOM state changes
-  setInterval(enhanceBookDetails, 500);
+  setInterval(bdTick, 500);
 })();

@@ -614,6 +614,17 @@
     /* ===== our own tiles follow the cover size buttons ===== */
     '@media (min-width: 640px) { #nh-cols-grid { grid-template-columns: repeat(auto-fill, calc(212px * var(--nh3-zoom, 1))) !important; justify-content: start; gap: calc(42px * var(--nh3-zoom, 1)) 32px !important; } .nh-cl-emblem .nh-cl-ico { font-size: calc(3.1rem * var(--nh3-zoom, 1)) !important; } #nh-cols-grid .nh-cl-name { font-size: clamp(0.85rem, calc(1.06rem * var(--nh3-zoom, 1)), 1.35rem); } }',
 
+    /* ===== search across libraries: our box in the place of ABS's ===== */
+    '.nh-gs-host > :not(.nh-gs-box) { display: none !important; }',
+    '.nh-gs-box { position: relative; width: 100%; }',
+    '.nh-gs-x { position: absolute; top: 0; inset-inline-end: 0; height: 100%; display: flex; align-items: center; padding: 0 8px; background: none; border: 0; color: var(--nh-muted-2, #9a9085); pointer-events: none; }',
+    '.nh-gs-x .material-symbols { font-size: 1.125rem; }',
+    '.nh-gs-x .nh-gs-i2, .nh-gs-x.nh-on .nh-gs-i1 { display: none; }',
+    '.nh-gs-x.nh-on { pointer-events: auto; cursor: pointer; }',
+    '.nh-gs-x.nh-on .nh-gs-i2 { display: inline; }',
+    '#nh-gs-panel { inset-inline-start: 0; }',
+    'body > #nh-gs-panel { z-index: 60; inset-inline: 10px; }',
+
     /* ===== Match tab: search running, with a way out ===== */
     'div:has(> .nh3-mt-wait) > p { display: none !important; }',
     '.nh3-mt-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 12px; text-align: center; }',

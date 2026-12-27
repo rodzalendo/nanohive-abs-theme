@@ -5769,7 +5769,8 @@
       const openD = dEl.classList.contains('nh-open');
       const clamped = !openD && !!desc && dEl.scrollHeight > dEl.clientHeight + 2;
       moreBtn.style.display = (openD || clamped) ? '' : 'none';
-      moreBtn.textContent = openD ? (TT.sdLess || PANEL_T.en.sdLess) : (TT.sdMore || PANEL_T.en.sdMore);
+      const moreTxt = openD ? (TT.sdLess || PANEL_T.en.sdLess) : (TT.sdMore || PANEL_T.en.sdMore);
+      if (moreBtn.textContent !== moreTxt) moreBtn.textContent = moreTxt; // an unchanged write would wake the observer again
     }
 
     // Author line with clickable names (SPA-routed to the author page). Rebuilt
@@ -5866,7 +5867,7 @@
       sum += stars.reduce((a, b) => a + b, 0) / stars.length;
       rated++;
     });
-    if (!rated) { slot.textContent = ''; slot.style.display = 'none'; delete slot.dataset.nhVal; return; }
+    if (!rated) { if (slot.firstChild) slot.textContent = ''; slot.style.display = 'none'; delete slot.dataset.nhVal; return; }
     const avg = sum / rated;
     slot.style.display = '';
     const sig = avg.toFixed(2) + ':' + rated + ':' + ents.length;
@@ -5914,6 +5915,8 @@
 
   // Pluralize with Polish three-form support: [one, few, many]; two-form
   // languages pass [one, many]. (Mirror of book-details' nhRtWord.)
+  // write only a real change: these run on every pass, and a rewrite wakes the observer again
+  function nhTxt(el, txt) { txt = String(txt); if (el.textContent !== txt) el.textContent = txt; }
   function nhWordForm(n, forms) {
     if (!Array.isArray(forms) || !forms.length) return '';
     if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
@@ -10566,7 +10569,8 @@
         // native-only filter: shelf total / library total
         nhLfEnsureLibTotal(libId);
         const shown = vm && typeof vm.totalEntities === 'number' ? vm.totalEntities : '…';
-        cnt.textContent = shown + ' / ' + (nhLf.libTotal === null ? '…' : nhLf.libTotal);
+        const cntTxt = shown + ' / ' + (nhLf.libTotal === null ? '…' : nhLf.libTotal);
+        if (cnt.textContent !== cntTxt) cnt.textContent = cntTxt;
       }
       nhLfRelease(vm);
       return;
@@ -10581,7 +10585,7 @@
     const needRs = !!(nhLf.filter || nhLf.who || nhLf.sorts.some((s) => s.d === 'rating'));
     const cmReady = nhCmItems();
     const needCm = !!(nhLf.filters.community || nhLf.sorts.some((s) => s.d === 'community'));
-    if (!nhLf.items || (needRs && !rsReady) || (needCm && !cmReady)) { cnt.textContent = '…'; return; } // native shelf stays until ready
+    if (!nhLf.items || (needRs && !rsReady) || (needCm && !cmReady)) { nhTxt(cnt, '…'); return; } // native shelf stays until ready
     if (!vm || typeof vm.fetchEntites !== 'function' || typeof vm.resetEntities !== 'function') return;
 
     // Build the composed view (full minified item objects, the same shape the
@@ -10683,7 +10687,7 @@
       nhLf.view = list.map((x) => x.e);
       nhLf.needReset = true;
     }
-    cnt.textContent = nhLf.view.length + ' / ' + nhLf.items.length;
+    nhTxt(cnt, nhLf.view.length + ' / ' + nhLf.items.length);
 
     // NATIVE-SHELF TAKEOVER: patch the shelf's own page fetcher so it renders
     // OUR list, every card is a real LazyBookCard (hover overlay, play/read,
@@ -10911,7 +10915,8 @@
     const cntEl = document.querySelector('#toolbar .nh-nr-count');
     if (cntEl) {
       const nf = T.nrForms || PANEL_T.en.nrForms;
-      cntEl.textContent = (nhNr.q ? list.length + ' / ' : '') + nhNr.list.length + ' ' + nhWordForm(nhNr.list.length, nf);
+      const cntTxt = (nhNr.q ? list.length + ' / ' : '') + nhNr.list.length + ' ' + nhWordForm(nhNr.list.length, nf);
+      if (cntEl.textContent !== cntTxt) cntEl.textContent = cntTxt;
     }
 
     const sig = libId + '|' + list.length + '|' + nhNr.q + '|' + nhNr.sort + '|' + (nhNr.byName ? 1 : 0);
@@ -11232,7 +11237,7 @@
     const forms = T.auForms || PANEL_T.en.auForms;
     if (!nhAuF.q) {
       if (vm && vm.__nhAuPatched) { nhAuRelease(vm); }
-      if (cntEl && vm && typeof vm.totalEntities === 'number') cntEl.textContent = vm.totalEntities + ' ' + nhWordForm(vm.totalEntities, forms);
+      if (cntEl && vm && typeof vm.totalEntities === 'number') { const w = vm.totalEntities + ' ' + nhWordForm(vm.totalEntities, forms); if (cntEl.textContent !== w) cntEl.textContent = w; }
       return;
     }
     // full list once per library, then serve filtered slices natively
@@ -11248,7 +11253,7 @@
         .catch(() => { nhAuF.fetching = false; });
     }
     if (!nhAuF.list || !vm || typeof vm.fetchEntites !== 'function' || typeof vm.resetEntities !== 'function') {
-      if (cntEl) cntEl.textContent = '…';
+      if (cntEl) nhTxt(cntEl, '…');
       return;
     }
     const view = nhAuF.list.filter((a) => String(a.name || '').toLowerCase().indexOf(nhAuF.q) !== -1);
@@ -11257,7 +11262,7 @@
       nhAuF.view = { ids: viewIds, rows: view };
       nhAuF.needReset = true;
     }
-    if (cntEl) cntEl.textContent = view.length + ' / ' + nhAuF.list.length + ' ' + nhWordForm(nhAuF.list.length, forms);
+    if (cntEl) nhTxt(cntEl, view.length + ' / ' + nhAuF.list.length + ' ' + nhWordForm(nhAuF.list.length, forms));
     if (!vm.__nhAuPatched) {
       vm.__nhAuPatched = true;
       vm.__nhAuOrig = vm.fetchEntites;
@@ -11535,9 +11540,9 @@
       }
       const T = nhGsT();
       const lbl = er.querySelector('.nh-col-edit-lbl');
-      if (lbl) lbl.textContent = T.colEditDesc || PANEL_T.en.colEditDesc;
+      if (lbl && lbl.textContent !== (T.colEditDesc || PANEL_T.en.colEditDesc)) lbl.textContent = T.colEditDesc || PANEL_T.en.colEditDesc;
       const ilbl = er.querySelector('.nh-col-ico-lbl');
-      if (ilbl) ilbl.textContent = T.colEditIcon || PANEL_T.en.colEditIcon;
+      if (ilbl && ilbl.textContent !== (T.colEditIcon || PANEL_T.en.colEditIcon)) ilbl.textContent = T.colEditIcon || PANEL_T.en.colEditIcon;
     }
 
     // ---- "Add books" as a title-row action (Pawel: a toolbar button, not a tile) ----
@@ -12180,7 +12185,8 @@
     if (toolbar) {
       let cnt = toolbar.querySelector('.nh-cl-count-top');
       if (!cnt) { cnt = document.createElement('p'); cnt.className = 'nh-cl-count-top'; toolbar.insertBefore(cnt, toolbar.firstChild); }
-      cnt.textContent = nhCl.list.length + ' ' + nhWordForm(nhCl.list.length, T.colForms || PANEL_T.en.colForms);
+      const want = nhCl.list.length + ' ' + nhWordForm(nhCl.list.length, T.colForms || PANEL_T.en.colForms);
+      if (cnt.textContent !== want) cnt.textContent = want;
     }
 
     let canEdit = false;
@@ -15373,7 +15379,7 @@
     }, { capture: true, passive: true });
   })();
 
-  const NH_THEME_VERSION = 'v3.0.3';
+  const NH_THEME_VERSION = 'v3.0.4';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The
@@ -16984,6 +16990,14 @@
   // observer goes quiet. The interval stays as a heartbeat for non-DOM state.
   let nhTickQueued = false;
   let nhLastTickAt = 0;
+  // Safety net: changes a pass makes itself may ask for 3 more passes in a row,
+  // then only the heartbeat goes on. A write that forgets to compare first can
+  // no longer keep the page (and the CPU) busy forever.
+  let nhTickObs = null, nhOwnRow = 0;
+  function nhTick() {
+    runMutations();
+    if (nhTickObs && nhTickObs.takeRecords().length && nhOwnRow < 3) { nhOwnRow++; nhQueueTick(); }
+  }
   function nhQueueTick() {
     if (nhTickQueued) return;
     nhTickQueued = true;
@@ -16992,12 +17006,13 @@
       setTimeout(() => {
         nhTickQueued = false;
         nhLastTickAt = Date.now();
-        runMutations();
+        nhTick();
       }, wait);
     });
   }
   try {
-    new MutationObserver(nhQueueTick).observe(document.documentElement, { childList: true, subtree: true });
+    nhTickObs = new MutationObserver(() => { nhOwnRow = 0; nhQueueTick(); });
+    nhTickObs.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
-  setInterval(runMutations, 500);
+  setInterval(nhTick, 500);
 })();

@@ -4742,7 +4742,8 @@
       const openD = dEl.classList.contains('nh-open');
       const clamped = !openD && !!desc && dEl.scrollHeight > dEl.clientHeight + 2;
       moreBtn.style.display = (openD || clamped) ? '' : 'none';
-      moreBtn.textContent = openD ? (TT.sdLess || PANEL_T.en.sdLess) : (TT.sdMore || PANEL_T.en.sdMore);
+      const moreTxt = openD ? (TT.sdLess || PANEL_T.en.sdLess) : (TT.sdMore || PANEL_T.en.sdMore);
+      if (moreBtn.textContent !== moreTxt) moreBtn.textContent = moreTxt; // an unchanged write would wake the observer again
     }
 
     // Author line with clickable names (SPA-routed to the author page). Rebuilt
@@ -4830,7 +4831,7 @@
       sum += stars.reduce((a, b) => a + b, 0) / stars.length;
       rated++;
     });
-    if (!rated) { slot.textContent = ''; slot.style.display = 'none'; delete slot.dataset.nhVal; return; }
+    if (!rated) { if (slot.firstChild) slot.textContent = ''; slot.style.display = 'none'; delete slot.dataset.nhVal; return; }
     const avg = sum / rated;
     slot.style.display = '';
     const sig = avg.toFixed(2) + ':' + rated + ':' + ents.length;
@@ -4870,7 +4871,7 @@
   // copy; series and authors merged by name the same way. All user strings render
   // via textContent. /api/libraries is already permission-filtered server-side,
   // so restricted users only ever fan out over their own libraries.
-  const nhGs = { libs: null, q: '', seq: 0, results: null, flat: [], sel: -1, open: false, timer: null, fetching: false };
+  const nhGs = { libs: null, q: '', seq: 0, results: null, flat: [], sel: -1, open: false, timer: null, fetching: false, abort: null, input: null, lists: {} };
 
   // ABS has no $nuxt.$i18n, language comes from the user's ABS setting via
   // getUserLanguage(), exactly like the settings panel (panelT). An earlier
@@ -4880,6 +4881,8 @@
 
   // Pluralize with Polish three-form support: [one, few, many]; two-form
   // languages pass [one, many]. (Mirror of book-details' nhRtWord.)
+  // write only a real change: these run on every pass, and a rewrite wakes the observer again
+  function nhTxt(el, txt) { txt = String(txt); if (el.textContent !== txt) el.textContent = txt; }
   function nhWordForm(n, forms) {
     if (!Array.isArray(forms) || !forms.length) return '';
     if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
@@ -4909,71 +4912,114 @@
       .catch(() => null);
   }
 
+  // one row per title / name, with a chip for every library that has it
   function nhGsMerge(res) {
-    const books = new Map(), series = new Map(), authors = new Map();
+    const maps = {};
+    const put = (kind, key, fresh, copy) => {
+      const m = maps[kind] || (maps[kind] = new Map());
+      let row = m.get(key);
+      if (!row) { row = Object.assign({ copies: [] }, fresh); m.set(key, row); }
+      if (!row.copies.some((c) => c.path === copy.path)) row.copies.push(copy);
+    };
+    const enc = (v) => encodeURIComponent(btoa(unescape(encodeURIComponent(v))));
     res.forEach((pair) => {
-      const lib = pair.lib, j = pair.j;
+      const lib = pair && pair.lib, j = pair && pair.j;
       if (!j) return;
+      const L = '/library/' + lib.id;
+      const named = (list, kind, path) => (list || []).forEach((x) => { if (x && x.name) put(kind, nhGsNorm(x.name) || x.name, { name: x.name }, { lib: lib, path: L + path(x) }); });
       (j.book || []).concat(j.podcast || []).forEach((b) => {
         const li = b.libraryItem;
         if (!li) return;
+        const md = (li.media && li.media.metadata) || {}, author = md.authorName || md.author || '';
+        put('books', (nhGsNorm(md.title) || md.title) + '|' + (nhGsNorm(author) || author), { title: md.title || '?', author: author, subtitle: md.subtitle || '' }, { lib: lib, itemId: li.id, path: L + '/item/' + li.id });
+      });
+      (j.episodes || []).forEach((x) => {
+        const li = x.libraryItem || x, ep = li.recentEpisode || x.episode || {};
         const md = (li.media && li.media.metadata) || {};
-        const key = nhGsNorm(md.title) + '|' + nhGsNorm(md.authorName || md.author);
-        let row = books.get(key);
-        if (!row) { row = { title: md.title || '?', author: md.authorName || md.author || '', copies: [] }; books.set(key, row); }
-        if (!row.copies.some((c) => c.itemId === li.id)) row.copies.push({ itemId: li.id, lib: lib });
+        if (li.id && ep.title) put('episodes', li.id + '|' + ep.title, { title: ep.title, author: md.title || '' }, { lib: lib, itemId: li.id, path: L + '/item/' + li.id });
       });
-      (j.series || []).forEach((s) => {
-        const se = s.series || s;
-        if (!se || !se.name) return;
-        const key = nhGsNorm(se.name);
-        let row = series.get(key);
-        if (!row) { row = { name: se.name, copies: [] }; series.set(key, row); }
-        row.copies.push({ seriesId: se.id, lib: lib });
-      });
-      (j.authors || []).forEach((a) => {
-        if (!a || !a.name) return;
-        const key = nhGsNorm(a.name);
-        let row = authors.get(key);
-        if (!row) { row = { name: a.name, copies: [] }; authors.set(key, row); }
-        row.copies.push({ authorId: a.id, lib: lib });
-      });
+      named((j.series || []).map((x) => x.series || x), 'series', (x) => '/series/' + x.id);
+      named(j.authors, 'authors', (x) => '/authors/' + x.id);
+      named(j.narrators, 'narrators', (x) => '/items?filter=narrators.' + enc(x.name));
+      named(j.tags, 'tags', (x) => '/items?filter=tags.' + enc(x.name));
+      named(j.genres, 'genres', (x) => '/items?filter=genres.' + enc(x.name));
+      named(j.collections, 'collections', (x) => '/collection/' + x.id);
+      named(j.playlists, 'playlists', (x) => '/playlist/' + x.id);
     });
-    const arr = (m) => Array.from(m.values());
-    return { books: arr(books), series: arr(series), authors: arr(authors) };
+    const out = {};
+    Object.keys(maps).forEach((k) => { out[k] = Array.from(maps[k].values()); });
+    return out;
+  }
+
+  // Collections and playlists have no search of their own: ABS sends them whole,
+  // books and all. ABS 3's box waits for both before it even starts searching,
+  // which is what makes it slow. Here they come after the results, kept 5 minutes.
+  function nhGsLists(lib) {
+    const c = nhGs.lists[lib.id];
+    if (c && Date.now() - c.at < 300000) return c.p;
+    const get = (what) => fetch('/api/libraries/' + lib.id + '/' + what, { headers: { Authorization: 'Bearer ' + nhSrToken() }, credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => ((j && j.results) || []).map((x) => ({ id: x.id, name: x.name })), () => []);
+    const p = Promise.all([get('collections'), get('playlists')]).then((r) => ({ collections: r[0], playlists: r[1] }));
+    nhGs.lists[lib.id] = { at: Date.now(), p: p };
+    return p;
   }
 
   function nhGsRun(q) {
     const seq = ++nhGs.seq;
+    if (nhGs.abort) nhGs.abort.abort();
+    const ctl = nhGs.abort = new AbortController();
     nhGs.fetching = true;
     nhRsItems(); // warm the ratings map so result rows can carry stars (A7)
     nhGsRender();
     nhGsLibs().then((libs) => {
-      if (!libs || seq !== nhGs.seq) return;
-      const tok = nhSrToken();
-      Promise.all(libs.map((lib) =>
-        fetch('/api/libraries/' + lib.id + '/search?q=' + encodeURIComponent(q) + '&limit=8', { headers: { Authorization: 'Bearer ' + tok }, credentials: 'include' })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)
-          .then((j) => ({ lib: lib, j: j }))
-      )).then((res) => {
+      if (seq !== nhGs.seq) return;
+      if (!libs) { nhGs.fetching = false; nhGsRender(); return; }
+      const cur = NH3.libId(), tok = nhSrToken();
+      // the library you are in comes first, the others in their own order
+      const list = libs.slice().sort((a, b) => (b.id === cur) - (a.id === cur));
+      const res = list.map(() => null), low = q.toLowerCase();
+      let left = list.length;
+      const show = () => {
         if (seq !== nhGs.seq) return;
-        nhGs.fetching = false;
+        const was = nhGs.flat[nhGs.sel];
+        nhGs.fetching = left > 0;
         nhGs.results = nhGsMerge(res);
         nhGs.sel = -1;
         nhGsRender();
+        if (was) { nhGs.sel = nhGs.flat.findIndex((t) => t.path === was.path); nhGsMark(); }
+      };
+      list.forEach((lib, i) => {
+        fetch('/api/libraries/' + lib.id + '/search?q=' + encodeURIComponent(q) + '&limit=8', { headers: { Authorization: 'Bearer ' + tok }, credentials: 'include', signal: ctl.signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+          .then((j) => {
+            if (seq !== nhGs.seq) return;
+            res[i] = { lib: lib, j: j };
+            left--;
+            // an empty first answer is not "no results" while others are still out
+            show();
+            if (left) return;
+            list.forEach((l, k) => nhGsLists(l).then((x) => {
+              if (seq !== nhGs.seq) return;
+              const hit = (a) => a.filter((e) => String(e.name || '').toLowerCase().indexOf(low) !== -1).slice(0, 8);
+              const c = hit(x.collections), p = hit(x.playlists);
+              if (!c.length && !p.length) return;
+              res[k] = { lib: l, j: Object.assign({}, res[k] && res[k].j, { collections: c, playlists: p }) };
+              show();
+            }));
+          });
       });
     });
   }
 
   function nhGsGo(t) {
+    const input = nhGs.input;
+    if (input) { input.value = ''; nhGsOnInput(input); input.blur(); }
     nhGsClose();
-    try {
-      const r = window.$nuxt.$router;
-      if (t.itemId) r.push('/item/' + t.itemId);
-      else if (t.seriesId) r.push('/library/' + t.lib.id + '/series/' + t.seriesId);
-      else if (t.authorId) r.push('/author/' + t.authorId);
-    } catch (e) {}
+    NH3.go(t.path);
+    // phones: leave ABS's search mode, as its own box does
+    const back = document.querySelector('header.box-shadow-appbar .shrink-0.md\\:hidden button');
+    if (input && back && back.offsetParent && back.closest('div.shrink-0').nextElementSibling && back.closest('div.shrink-0').nextElementSibling.contains(input)) back.click();
   }
 
   function nhGsClose() {
@@ -4993,122 +5039,73 @@
 
   function nhGsRender() {
     if (!nhGs.open) return;
-    const input = document.querySelector('#appbar form[role="search"] input');
-    const wrap = input && input.closest('form') && input.closest('form').parentElement;
+    const wrap = nhGs.input && nhGs.input.isConnected && nhGs.input.closest('.nh-gs-box');
     if (!wrap) return;
     let panel = document.getElementById('nh-gs-panel');
-    if (!panel) {
+    // phones: the top bar cuts off whatever hangs below it, so the list lives on the page there
+    const at = window.innerWidth < 768 ? document.body : wrap;
+    if (!panel || panel.parentElement !== at) {
+      if (panel) panel.remove();
       panel = document.createElement('div');
       panel.id = 'nh-gs-panel';
       // mousedown, not click: it fires before the input's blur can close us
       panel.addEventListener('mousedown', (e) => e.preventDefault());
-      wrap.appendChild(panel);
+      at.appendChild(panel);
     }
-    panel.textContent = '';
-    const T = nhGsT();
+    const T = nhGsT(), W = window.$nuxt.$strings, r = nhGs.results || {};
     const multiLib = nhGs.libs && nhGs.libs.length > 1;
+    const box = document.createDocumentFragment();
     nhGs.flat = [];
-
-    if (nhGs.fetching && !nhGs.results) {
-      const m = document.createElement('div');
-      m.className = 'nh-gs-msg';
-      m.textContent = T.gsSearching || PANEL_T.en.gsSearching;
-      panel.appendChild(m);
-      return;
-    }
-    const r = nhGs.results || { books: [], series: [], authors: [] };
-    if (!r.books.length && !r.series.length && !r.authors.length) {
-      const m = document.createElement('div');
-      m.className = 'nh-gs-msg';
-      m.textContent = T.gsNoResults || PANEL_T.en.gsNoResults;
-      panel.appendChild(m);
-      return;
-    }
-
-    const addHead = (txt) => {
-      const hd = document.createElement('div');
-      hd.className = 'nh-gs-head';
-      hd.textContent = txt;
-      panel.appendChild(hd);
-    };
-    const addRow = (target, build) => {
-      const row = document.createElement('div');
-      row.className = 'nh-gs-row';
-      row.dataset.idx = String(nhGs.flat.length);
-      nhGs.flat.push(target);
-      build(row);
-      row.addEventListener('click', () => nhGsGo(target));
-      row.addEventListener('mousemove', () => {
-        const i = Number(row.dataset.idx);
-        if (nhGs.sel !== i) { nhGs.sel = i; nhGsMark(); }
-      });
-      panel.appendChild(row);
-    };
-
-    if (r.books.length) {
-      addHead(T.gsBooks || PANEL_T.en.gsBooks);
-      r.books.forEach((b) => {
-        addRow(b.copies[0], (row) => {
-          const img = document.createElement('img');
-          img.className = 'nh-gs-cover';
-          img.loading = 'lazy';
-          img.src = '/api/items/' + b.copies[0].itemId + '/cover?width=120';
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const section = (list, head, icon) => {
+      if (!list || !list.length) return;
+      box.appendChild(mk('div', 'nh-gs-head', head));
+      list.forEach((x) => {
+        const c0 = x.copies[0], idx = nhGs.flat.length;
+        nhGs.flat.push(c0);
+        const row = mk('div', 'nh-gs-row');
+        row.dataset.idx = String(idx);
+        if (c0.itemId) {
+          const img = mk('img', 'nh-gs-cover');
+          img.loading = 'lazy'; img.alt = '';
           img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+          img.src = NH3.base + '/api/items/' + c0.itemId + '/cover?width=120';
           row.appendChild(img);
-          const txt = document.createElement('div');
-          txt.className = 'nh-gs-text';
-          const t1 = document.createElement('p');
-          t1.className = 'nh-gs-title';
-          t1.textContent = b.title;
-          const t2 = document.createElement('p');
-          t2.className = 'nh-gs-sub';
-          t2.textContent = b.author;
-          txt.appendChild(t1);
-          txt.appendChild(t2);
-          // Search spans every library, so the gate is the HIT's library, not the
-          // one being browsed.
-          if (nhSettings.showRatings !== false && nhSettings.showCardRatings !== false
-              && nhRatingsLibOn(b.copies[0].lib && b.copies[0].lib.id)) {
-            const rr = nhRsAvg(b.copies[0].itemId);
-            if (rr) txt.appendChild(nhCrStarsEl(rr, 'nh-gs-stars'));
-          }
-          row.appendChild(txt);
-          if (multiLib) {
-            const chips = document.createElement('div');
-            chips.className = 'nh-gs-chips';
-            b.copies.forEach((c) => chips.appendChild(nhGsChip(c, c.lib.name, b.copies.length === 1)));
-            row.appendChild(chips);
-          }
-        });
-      });
-    }
-    const entitySection = (list, headTxt, icon) => {
-      if (!list.length) return;
-      addHead(headTxt);
-      list.forEach((s) => {
-        addRow(s.copies[0], (row) => {
-          const ic = document.createElement('span');
-          ic.className = 'nh-gs-icon material-symbols';
-          ic.textContent = icon;
-          row.appendChild(ic);
-          const txt = document.createElement('div');
-          txt.className = 'nh-gs-text';
-          const t1 = document.createElement('p');
-          t1.className = 'nh-gs-title';
-          t1.textContent = s.name;
-          txt.appendChild(t1);
-          row.appendChild(txt);
-          if (multiLib) {
-            const chips = document.createElement('div');
-            chips.className = 'nh-gs-chips';
-            s.copies.forEach((c) => chips.appendChild(nhGsChip(c, c.lib.name, s.copies.length === 1)));
-            row.appendChild(chips);
-          }
-        });
+        } else row.appendChild(mk('span', 'nh-gs-icon material-symbols', icon));
+        const txt = mk('div', 'nh-gs-text');
+        txt.appendChild(mk('p', 'nh-gs-title', x.title || x.name));
+        // a hit in the subtitle: show it, or the row looks like a mistake
+        const low = nhGs.q.trim().toLowerCase(), inSub = x.subtitle && x.title.toLowerCase().indexOf(low) < 0 && x.subtitle.toLowerCase().indexOf(low) >= 0;
+        if (inSub) txt.appendChild(mk('p', 'nh-gs-sub', x.subtitle));
+        if (x.author) txt.appendChild(mk('p', 'nh-gs-sub', x.author));
+        // Search spans every library, so the gate is the HIT's library, not the
+        // one being browsed.
+        if (c0.itemId && list === r.books && nhSettings.showRatings !== false && nhSettings.showCardRatings !== false && nhRatingsLibOn(c0.lib.id)) {
+          const rr = nhRsAvg(c0.itemId);
+          if (rr) txt.appendChild(nhCrStarsEl(rr, 'nh-gs-stars'));
+        }
+        row.appendChild(txt);
+        if (multiLib) {
+          const chips = mk('div', 'nh-gs-chips');
+          x.copies.forEach((c) => chips.appendChild(nhGsChip(c, c.lib.name, x.copies.length === 1)));
+          row.appendChild(chips);
+        }
+        row.addEventListener('click', () => nhGsGo(c0));
+        row.addEventListener('mousemove', () => { if (nhGs.sel !== idx) { nhGs.sel = idx; nhGsMark(); } });
+        box.appendChild(row);
       });
     };
-    entitySection(r.series, T.gsSeries || PANEL_T.en.gsSeries, 'stacks');
-    entitySection(r.authors, T.gsAuthors || PANEL_T.en.gsAuthors, 'person');
+    section(r.books, T.gsBooks || PANEL_T.en.gsBooks);
+    section(r.series, T.gsSeries || PANEL_T.en.gsSeries, 'stacks');
+    section(r.authors, T.gsAuthors || PANEL_T.en.gsAuthors, 'person');
+    section(r.narrators, W.LabelNarrators, 'mic');
+    section(r.episodes, W.LabelEpisodes);
+    section(r.collections, W.LabelCollections, 'collections_bookmark');
+    section(r.playlists, W.LabelPlaylists, 'queue_music');
+    section(r.tags, W.LabelTags, 'sell');
+    section(r.genres, W.LabelGenres, 'category');
+    if (!nhGs.flat.length) box.appendChild(mk('div', 'nh-gs-msg', nhGs.fetching ? (T.gsSearching || PANEL_T.en.gsSearching) : (T.gsNoResults || PANEL_T.en.gsNoResults)));
+    panel.replaceChildren(box);
     nhGsMark();
   }
 
@@ -5126,15 +5123,19 @@
     const q = input.value.trim();
     nhGs.q = input.value;
     clearTimeout(nhGs.timer);
+    const x = input.closest('.nh-gs-box').querySelector('.nh-gs-x');
+    if (x) nh3Cls(x, 'toggle', 'nh-on', !!input.value);
     if (q.length < 2) {
       nhGs.seq++;
+      if (nhGs.abort) nhGs.abort.abort();
       nhGs.results = null;
       nhGs.fetching = false;
       nhGsClose();
       return;
     }
     nhGs.open = true;
-    nhGs.timer = setTimeout(() => nhGsRun(q), 300);
+    nhGs.fetching = true;
+    nhGs.timer = setTimeout(() => nhGsRun(q), 200);
     nhGsRender();
   }
 
@@ -5142,53 +5143,81 @@
   // ABS's native placeholder untouched.
   const NH_SEARCH_PH = { en: 'Search…', pl: 'Szukaj…', de: 'Suchen…', fr: 'Rechercher…', es: 'Buscar…', it: 'Cerca…', pt: 'Pesquisar…', nl: 'Zoeken…', cs: 'Hledat…', sk: 'Hľadať…', da: 'Søg…', sv: 'Sök…', no: 'Søk…', fi: 'Hae…', ru: 'Искать…', uk: 'Шукати…', be: 'Шукаць…', bg: 'Търсене…', hr: 'Traži…', sl: 'Išči…', hu: 'Keresés…', ro: 'Căutare…', lt: 'Ieškoti…', lv: 'Meklēt…', et: 'Otsi…', el: 'Αναζήτηση…', tr: 'Ara…', ca: 'Cerca…', eu: 'Bilatu…', is: 'Leita…', ja: '検索…', ko: '검색…', zh: '搜索…', ar: 'بحث…', he: 'חיפוש…', fa: 'جستجو…', hi: 'खोजें…', bn: 'খুঁজুন…', gu: 'શોધો…', vi: 'Tìm kiếm…' };
 
+  // ABS 3's box is React's: typing in it always starts ABS's own search. So ours is
+  // a separate box in the same place, and ABS's is hidden while the switch is on.
   function nhGlobalSearch() {
     const on = nhSettings.globalSearch !== false;
-    nh3Cls(document.body, 'toggle', 'nh-global-search', on);
-    const input = document.querySelector('#appbar form[role="search"] input');
-    if (input) {
-      const ph = NH_SEARCH_PH[getUserLanguage().split('-')[0].toLowerCase()];
-      if (ph && input.placeholder !== ph) input.placeholder = ph;
+    const native = document.querySelector('header.box-shadow-appbar input[role="combobox"][aria-controls="global-search-menu"]');
+    const nframe = native && native.closest('[cy-id="control-wrapper"]'), host = nframe && nframe.parentElement;
+    let box = document.querySelector('header.box-shadow-appbar .nh-gs-box');
+    if (!on || !host) {
+      if (box) { nhGsClose(); if (box.parentElement) box.parentElement.classList.remove('nh-gs-host'); box.remove(); nhGs.input = null; nhGs.q = ''; }
+      return;
     }
-    if (!on) { nhGsClose(); return; }
-    if (!input) { nhGsClose(); return; }
-
-    if (input.dataset.nhGsHooked !== '1') {
-      input.dataset.nhGsHooked = '1';
-      input.addEventListener('input', () => { if (nhSettings.globalSearch !== false) nhGsOnInput(input); });
-      input.addEventListener('focus', () => {
-        if (nhSettings.globalSearch !== false && nhGs.q.trim().length >= 2) { nhGs.open = true; nhGsRender(); }
-      });
-      input.addEventListener('blur', () => setTimeout(() => {
-        if (document.activeElement !== input) nhGsClose();
-      }, 150));
-      input.addEventListener('keydown', (e) => {
-        if (nhSettings.globalSearch !== false) {
-          if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); }
-          if (!nhGs.open) return;
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault(); e.stopPropagation();
-            const n = nhGs.flat.length;
-            if (!n) return;
-            nhGs.sel = e.key === 'ArrowDown' ? (nhGs.sel + 1) % n : (nhGs.sel - 1 + n) % n;
-            nhGsMark();
-          } else if (e.key === 'Enter') {
-            const t = nhGs.flat[nhGs.sel >= 0 ? nhGs.sel : 0];
-            if (t) nhGsGo(t);
-          } else if (e.key === 'Escape') {
-            e.preventDefault(); e.stopPropagation();
-            nhGsClose();
-          }
-        }
-      }, true);
-      const form = input.closest('form');
-      if (form) form.addEventListener('submit', (e) => { if (nhSettings.globalSearch !== false) e.preventDefault(); });
-    }
-
-    // The native clear button (×) empties the input through Vue without firing
-    // an input event at us, resync when the DOM value diverges from ours.
-    if (input.value !== nhGs.q) nhGsOnInput(input);
+    if (box && box.parentElement === host) return;
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.className = 'nh-gs-box';
+    const frame = nframe.cloneNode(false);
+    frame.removeAttribute('cy-id');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = native.className;
+    input.id = 'nh-gs-input';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('aria-label', native.getAttribute('aria-label') || '');
+    input.placeholder = NH_SEARCH_PH[NH3.lang().split('-')[0].toLowerCase()] || native.placeholder;
+    frame.appendChild(input);
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'nh-gs-x';
+    x.innerHTML = '<span class="material-symbols nh-gs-i1">search</span><span class="material-symbols nh-gs-i2">close</span>';
+    x.setAttribute('aria-label', window.$nuxt.$strings.ButtonCancel || '');
+    x.addEventListener('mousedown', (e) => e.preventDefault());
+    x.addEventListener('click', () => { input.value = ''; nhGsOnInput(input); input.focus(); });
+    box.appendChild(frame);
+    box.appendChild(x);
+    nhGs.input = input;
+    input.addEventListener('input', () => nhGsOnInput(input));
+    input.addEventListener('focus', () => { if (nhGs.q.trim().length >= 2) { nhGs.open = true; nhGsRender(); } });
+    input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) nhGsClose(); }, 150));
+    input.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      const n = nhGs.flat.length;
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && nhGs.open) {
+        e.preventDefault();
+        if (!n) return;
+        nhGs.sel = e.key === 'ArrowDown' ? (nhGs.sel + 1) % n : (nhGs.sel <= 0 ? n - 1 : nhGs.sel - 1);
+        nhGsMark();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = input.value.trim(), t = nhGs.open && nhGs.sel >= 0 && nhGs.flat[nhGs.sel];
+        if (t) nhGsGo(t);
+        else if (q) nhGsGo({ path: '/library/' + NH3.libId() + '/search?q=' + encodeURIComponent(q) }); // ABS's full results page
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        nhGsClose();
+        input.blur();
+      }
+    });
+    const focused = document.activeElement === native, typed = native.value;
+    host.appendChild(box);
+    host.classList.add('nh-gs-host');
+    if (typed) { input.value = typed; nhGsOnInput(input); }
+    if (focused) input.focus({ preventScroll: true });
   }
+  // phones: ABS mounts its box on a tap and focuses it at once; take over in the same
+  // moment, or the keyboard would close again
+  document.addEventListener('focusin', (e) => {
+    if (NH3.ready && e.target.matches && e.target.matches('header.box-shadow-appbar input[aria-controls="global-search-menu"]')) { try { nhGlobalSearch(); } catch (err) {} }
+  });
+  // usually it is the same box, only shown: ABS's focus call lands on its hidden one
+  let nhGsWasOff = false;
+  const nhGsShown = () => !!(nhGs.input && nhGs.input.getClientRects().length);
+  window.addEventListener('click', () => { nhGsWasOff = !nhGsShown(); }, true);
+  window.addEventListener('click', () => { if (nhGsWasOff && nhGsShown() && window.innerWidth < 768) nhGs.input.focus({ preventScroll: true }); nhGsWasOff = false; });
 
 
   // ######## ported from ABS 2: series covers (lines 6040-6231) ########
@@ -9540,7 +9569,8 @@
         nhLfEnsureLibTotal(libId);
         const tp = toolbar.querySelector('p > span');
         const shown = tp ? ((tp.textContent.match(/[\d.,\s]+/) || ['…'])[0].trim() || '…') : '…';
-        cnt.textContent = shown + ' / ' + (nhLf.libTotal === null ? '…' : nhLf.libTotal);
+        const cntTxt = shown + ' / ' + (nhLf.libTotal === null ? '…' : nhLf.libTotal);
+        if (cnt.textContent !== cntTxt) cnt.textContent = cntTxt;
       }
       nhLfRelease(vm);
       return;
@@ -9555,7 +9585,7 @@
     const needRs = !!(nhLf.filter || nhLf.who || nhLf.sorts.some((s) => s.d === 'rating'));
     const cmReady = nhCmItems();
     const needCm = !!(nhLf.filters.community || nhLf.sorts.some((s) => s.d === 'community'));
-    if (!nhLf.items || (needRs && !rsReady) || (needCm && !cmReady)) { cnt.textContent = '…'; return; } // native shelf stays until ready
+    if (!nhLf.items || (needRs && !rsReady) || (needCm && !cmReady)) { nhTxt(cnt, '…'); return; } // native shelf stays until ready
 
     // Build the composed view (full minified item objects, the same shape the
     // shelf fetches itself, so it can render them natively).
@@ -9656,7 +9686,7 @@
       nhLf.view = list.map((x) => x.e);
       nhLf.needReset = true;
     }
-    cnt.textContent = nhLf.view.length + ' / ' + nhLf.items.length;
+    nhTxt(cnt, nhLf.view.length + ' / ' + nhLf.items.length);
 
     // ABS 3: its grid is fed by the Next server, so the composed list gets our own
     // grid in its place (nh3LfGrid), same cards, badges and play button.
@@ -13857,9 +13887,10 @@
   // dependent, which is why another machine looked fine). Measure the actual
   // ink of the rendered glyph against the font's line box with canvas metrics
   // and counter-shift the element by exactly that difference.
-  function nhRtStarNudge(el) {
+  function nhRtStarNudge(el, tries) {
     try {
-      if (!el.isConnected) { requestAnimationFrame(function () { nhRtStarNudge(el); }); return; }
+      // stars replaced before they reached the page never connect: stop waiting after ~1s
+      if (!el.isConnected) { const n = (tries || 0) + 1; if (n < 60) requestAnimationFrame(function () { nhRtStarNudge(el, n); }); return; }
       const cs = getComputedStyle(el);
       const ctx2 = (nhRtStarNudge._c = nhRtStarNudge._c || document.createElement('canvas').getContext('2d'));
       ctx2.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' / ' + cs.lineHeight + ' ' + cs.fontFamily;
@@ -17610,6 +17641,7 @@
     safe(nhDpRouteGuard);
     safe(nh3AccountPhoto);
     safe(nh3SearchPh);
+    safe(nhGlobalSearch);
     safe(nhReportsBadge);
     safe(nhAmfBadge);
     safe(nhAmfGoto);
