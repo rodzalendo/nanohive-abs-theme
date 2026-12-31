@@ -38,7 +38,7 @@ services:
       # NH_SHOW_HERO_CAROUSEL: "true"
       #
       # If you pick a base theme other than `warm`, set NH_FOUC_BG to its canvas
-      # colour so the pre-paint background matches (see README).
+      # colour so the pre-paint background matches (see docs/REFERENCE.md).
       # NH_FOUC_BG: "#0b1618"
       #
       # Community ratings from Goodreads: uncomment this line AND the abs-tract
@@ -46,7 +46,7 @@ services:
       # NH_GOODREADS_UPSTREAM: "http://abs-tract:5555/goodreads"
 
   # Optional helper that fetches Goodreads numbers (see "Goodreads ratings" in
-  # the README). Nothing to configure, no account needed. Also works as an
+  # docs/SETUP.md). Nothing to configure, no account needed. Also works as an
   # Audiobookshelf metadata provider: Settings -> Item Metadata Utils ->
   # Custom Metadata Providers, URL http://abs-tract:5555/goodreads
   # abs-tract:

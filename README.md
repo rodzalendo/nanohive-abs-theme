@@ -1,114 +1,37 @@
-<img src="docs/nanohive-logo.png" width="88" align="right" alt="NanoHive">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-gold.png">
+    <img src="docs/nanohive-logo.png" width="96" alt="NanoHive">
+  </picture>
+</p>
 
-# NanoHive Audiobookshelf Theme
+<h1 align="center">NanoHive for Audiobookshelf</h1>
 
-A reverse proxy that themes **Audiobookshelf Web** for every user. No Tampermonkey, no
-per-browser setup: put it in front of your ABS server and it injects the theme into the pages
-it serves. Nothing touches your ABS container, remove the proxy and you're back to stock.
-Mobile works too but it's not perfect :)
+<p align="center">
+  A new look and a pile of missing features for <a href="https://github.com/audiobookshelf/audiobookshelf">Audiobookshelf</a>.<br>
+  One small container in front of your server, and everyone who opens it gets the upgrade.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Audiobookshelf-3.x%20and%202.x-e0c27a?style=flat-square" alt="Works with Audiobookshelf 3.x and 2.x">
+  <a href="https://github.com/rodzalendo/nanohive-abs-theme/releases"><img src="https://img.shields.io/github/v/release/rodzalendo/nanohive-abs-theme?style=flat-square&color=5b8a62" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f728c?style=flat-square" alt="MIT license"></a>
+</p>
+
+![NanoHive home page, then the same library in different colours](docs/media/hero.webp)
 
 > [!IMPORTANT]
-> **NanoHive 3.0 is out and works with Audiobookshelf 3.** Audiobookshelf 3 replaced its whole web
-> client with a new React one, so the theme was rebuilt for it. The same image works on both:
-> it sees which version it's talking to and serves the right theme. Still on Audiobookshelf 2.x?
-> Update all the same, your look stays as it is.
+> **It's safe to update to Audiobookshelf 3.** The same NanoHive image works with 2.x and 3.x and
+> picks the right theme by itself. Ratings, reviews, colours, goals and progress all carry over.
 >
-> `docker compose pull && docker compose up -d`, then Ctrl+R once in the browser.
-> Moving to Audiobookshelf 3? Update NanoHive first and back up Audiobookshelf before you upgrade it.
-> Your ratings, reviews and theme settings carry over.
+> 1. Update NanoHive: `docker compose pull && docker compose up -d`
+> 2. Make a backup in Audiobookshelf, then update it
+> 3. Press Ctrl+R once in the browser
+>
+> Updated Audiobookshelf first and it looks plain? Nothing is lost, your NanoHive is just too old.
+> Do step 1.
 
-|  |  |
-|:--:|:--:|
-| ![Home](docs/v3/home.jpg) | ![Home in light mode](docs/v3/home-light.jpg) |
-| ![Book page](docs/v3/book.jpg) | ![Series](docs/v3/series.jpg) |
-| ![Collections](docs/v3/collections.jpg) | ![Narrators](docs/v3/narrators.jpg) |
-| ![Search](docs/v3/search.jpg) | ![Server ranking](docs/ranking.jpg) |
-
-## New in 3.0
-
-On Audiobookshelf 3:
-
-- **Light mode** for every base theme, with a switch in the top bar
-- **Book pages take their colour from the cover**: buttons, stars and progress
-- **New ebook reader**, built from scratch: one page, two pages or scrolling, bookmarks,
-  highlights and notes that follow your account, and three fonts made for easier reading
-- **Yearly book goal** on the home page and in the server ranking
-- **Up next** on the home page: the next book in the series you're reading
-- **Icon sets**: Classic, Line, Thin or Filled
-- **Stop button for Match**: change the provider without waiting for a slow search
-
-On both versions: ratings and settings no longer fail to save when two people save at the same
-moment, and the theme's settings page is now called NanoHive Theme.
-
-## What you get
-
-**Look**
-- Warm cinematic look, 12 base themes, any accent colour, pick your font. Light mode on
-  Audiobookshelf 3
-- Real mobile layout: drawer nav, touch-friendly appbar, nothing overflows
-- Home you can rearrange: hero carousel of your in-progress books, expanded Recent Series,
-  a "Rate what you finished" row
-
-**Ratings and reviews**
-- Goodreads-style stars and reviews on every book, shared server-wide, stars on every card
-- Rate whole series too
-- Import your history from Goodreads, StoryGraph or Hardcover (dry run first, you confirm
-  every match, and you can mark the matched books as finished in one click)
-- Goodreads ratings: every book page shows what Goodreads readers think (score and number of
-  votes), and you can sort and filter the library by it. Needs one small helper container,
-  three lines in your compose file (see Good to know). Wrong match? Fix it right on the book
-  page.
-- Hardcover sync: paste your API key and every rating you save lands on your Hardcover
-  account too, or push the whole library at once
-- Goodreads and StoryGraph export: download a file with your ratings and finished books and
-  upload it there. Send everything, or only what is new or changed. Half and quarter stars are
-  kept, and books without an ISBN are listed on their own so you know which ones to check.
-- See who else is reading or finished a book, with their progress (great for book clubs)
-- Full, half or quarter star steps; podcasts excluded; per-library switches
-
-**Finding things**
-- Search all libraries at once
-- One Filter & sort panel instead of ABS's two dropdowns: multi-level sort, stackable filters
-  (genre, author, narrator, tag, year, progress, format, tracks, missing info, rating...),
-  active choices as chips. Click a ticked value again to flip it to "not" (no ebook, not
-  Fantasy, not finished)
-- "Whose ratings": sort and filter by one person's stars instead of the average
-- Per-user start page; the old menus are one toggle away if you miss them
-
-**Rebuilt pages**
-- Book page: HD cover, cinematic background, editable finished date, lookup links to Goodreads
-  and your language's biggest book site (25 logos bundled)
-- Collections as instant icon grids, narrators and authors as proper cards
-- Series covers show how far through you are
-
-**Stats**
-- Server ranking with medals, personal listening insights, Year in Review
-- Admin server statistics: most played, best rated, top genres, per library
-- Finished-book tools, including the books stuck at 99% (one tap marks them done)
-- Mark as finished: books you clearly finished but never closed out show up as a home
-  shelf and a badge on your avatar; one click (with confirmation) settles them
-
-**Reading and playback**
-- Ebook reader in your theme colours with curated fonts (incl. OpenDyslexic); bookmarks,
-  highlights and notes on Audiobookshelf 3
-- Autoplay the next book in a series (off by default)
-
-**For admins**
-- Save your look as the server-wide default in one click
-- Social switches: what the server shares between users is your call, globally and per user
-- Recent sessions card: the last 10 listening sessions server-wide, live ones on top
-- The redesigned pages (narrators, collections, users...) switch on or off for everyone
-- Upload a custom logo (works fully offline), series covers and descriptions, user photos
-- Problem reports from users land in a queue you can read and clear
-- Tidy authors left with no books
-
-**Per user, not per device**
-- Everyone gets the settings panel and their choices follow their account, so a shared tablet
-  stops handing one person's setup to the next. 40 languages.
-- The panel itself is tidy: five tabs (Look / Home / Library / Ratings & sharing / Server),
-  a search box across all of them, and explanations tucked behind small ? buttons.
-
-## Run it
+## Try it
 
 ```bash
 docker run -d \
@@ -118,194 +41,119 @@ docker run -d \
   ghcr.io/rodzalendo/nanohive-abs-theme:latest
 ```
 
-Point your browser (or reverse proxy / tunnel) at 8080 instead of ABS. There's a
-`docker-compose.example.yml` too.
+Open port 8080 instead of Audiobookshelf and log in as usual. Don't like it? Remove the container and
+you're back to stock. Nothing gets installed into Audiobookshelf itself.
 
-- Mount `/data/nh` or you lose ratings, uploads and settings on every recreate
-- Users know the old port? Move ABS elsewhere and give the theme that port
-- Your own TLS proxy in front works, OIDC included
-- Dashboard icon URL for Unraid/Portainer:
-  `https://raw.githubusercontent.com/rodzalendo/nanohive-abs-theme/main/docs/nanohive-logo.png`
+Compose, TrueNAS, Unraid and reverse proxies: [setup guide](docs/SETUP.md).
 
-### TrueNAS SCALE
+## Make it yours
 
-Add it as a second app next to ABS (Apps → Discover → Custom App → Install via YAML):
+30 colours or any of your own, 12 base themes, light and dark, 27 fonts, 8 icon sets. Everyone picks
+their own look and it follows their account. Admins can set one for the whole server.
 
-```yaml
-services:
-  abs-theme:
-    image: ghcr.io/rodzalendo/nanohive-abs-theme:latest
-    restart: unless-stopped
-    ports:
-      - "30081:80"          # any free port
-    environment:
-      ABS_UPSTREAM: "http://<truenas-ip>:30013"   # your ABS app's web port
-    volumes:
-      - /mnt/tank/apps/nanohive:/data/nh
-```
+![Changing colours, fonts and icons](docs/media/customize.webp)
 
-`ABS_UPSTREAM` needs the host IP + ABS's published port. Not `localhost` and not the container
-name (catalog apps sit on networks a custom app can't see).
+## Search everything at once
 
-## Configuration
+One search box for all your libraries: books, series, authors, narrators and podcast episodes.
+Filters stack too: genre, author, narrator, rating, "not finished" and more.
 
-Only `ABS_UPSTREAM` is required. `NH_*` vars are just first-visit defaults; users override them
-in the settings panel, and admins can save better defaults from the UI (Settings → NanoHive Theme →
-Server Defaults), which also beat the env vars.
+![Searching all libraries](docs/media/search.webp)
 
-| Variable | Default | Notes |
-|---|---|---|
-| `ABS_UPSTREAM` | *(required)* | Where ABS actually listens |
-| `NH_APP_NAME` | *(empty)* | Replaces "audiobookshelf" in the appbar |
-| `NH_SHOW_LOGO_TEXT` | `true` | App name beside the logo |
-| `NH_LOGO_URL` | *(empty)* | External URL, or `/_nh/logo.<ext>` for a self-hosted one |
-| `NH_COLORIZE_LOGO` | `false` | Tint the logo with the accent |
-| `NH_ACCENT_COLOR` | `#e0c27a` | Any hex colour |
-| `NH_BASE_THEME` | `warm` | `warm` `slate` `black` `navy` `mocha` `pine` `plum` `crimson` `ocean` `sand` `steel` `wine` |
-| `NH_MAIN_FONT` | `Merriweather` | Any font from the settings panel |
-| `NH_FONT_SCALE` | `1.0` | Global text scale |
-| `NH_CAROUSEL_TIMING` | `15` | Seconds per hero slide, `0` = no auto-advance |
-| `NH_SHOW_HERO_CAROUSEL` | `true` | Home hero carousel |
-| `NH_SHOW_RECENT_SERIES` | `true` | Expanded Recent Series shelf |
-| `NH_RECENT_SERIES_COUNT` | `12` | Series in that shelf |
-| `NH_CUSTOM_SERIES_CARDS` | `true` | Stacked series covers, `false` = stock cards |
-| `NH_SHOW_RATINGS` | `true` | Book ratings |
-| `NH_SOCIAL` | *(empty)* | `false` disables every social feature; the admin Social card decides otherwise |
-| `NH_FOUC_BG` | `#181512` | Background before the theme loads, match your base theme |
-| `NH_GOODREADS_UPSTREAM` | *(empty)* | Address of the abs-tract helper for Goodreads community ratings, e.g. `http://abs-tract:5555/goodreads` (see Good to know) |
-| `NH_RESOLVER` | *(from resolv.conf)* | DNS servers nginx uses for the helper relays. Normally found by itself; set it only if a helper by hostname cannot be found |
-| `NH_PROXY_BUFFER_SIZE` | `16k` | nginx upstream header buffer. Raise it if OIDC logins die with a 502 for users with many groups |
+## A queue and a proper player
 
-Canvas colours for `NH_FOUC_BG`: `warm` `#181512` · `slate` `#111625` · `black` `#080808` ·
-`navy` `#0a111a` · `mocha` `#231c18` · `pine` `#121a15` · `plum` `#1a1320` · `crimson`
-`#1d1212` · `ocean` `#0b1618` · `sand` `#1c1814` · `steel` `#13171c` · `wine` `#1a1014`
+Line up books and podcast episodes from any library and drag them into order. The queue lives on your
+server, so you can start on the computer and carry on from your phone. The player remembers the speed for
+each book, steps back a few seconds when you resume, and has bookmarks with notes.
 
-The container refuses to start on a malformed value instead of serving a half-broken page.
+![Adding a book to the queue and reordering it](docs/media/queue.webp)
 
-## Good to know
+## Series and books that look the part
 
-**Custom logo offline**: admins can upload one from the settings panel (Branding & Style),
-or drop `logo.png` into `/data/nh` and set the logo to `/_nh/logo.png`. Served from the
-volume, no internet needed.
+Series get their own cover, page and rating. Book pages take their colours from the cover.
 
-**Goodreads ratings** (community ratings): the "what readers elsewhere think" line, the
-Goodreads rating sort and its filter need one extra small container next to the theme that
-fetches the Goodreads numbers. Until it runs, the feature stays off and the settings card shows
-these same steps. Step by step:
+| | |
+|:--:|:--:|
+| ![Series page](docs/media/series.jpg) | ![Book page](docs/media/book.jpg) |
+| ![Full screen player](docs/media/player.jpg) | ![Ebook reader](docs/media/reader.jpg) |
 
-1. Add this to the same `docker-compose.yml` as the theme, under `services:`
+The ebook reader has one page, two pages or scrolling, highlights, notes, and fonts made for
+easier reading.
 
-   ```yaml
-     abs-tract:
-       image: ghcr.io/rodzalendo/abs-tract-ratings:latest
-       restart: unless-stopped
-       expose:
-         - "5555"
-   ```
+## Stats and a ranking
 
-2. `docker compose up -d`, then open Settings → NanoHive Theme → Server → Goodreads ratings.
-   The card looks for the helper by itself (it also checks the metadata providers you set up
-   in Audiobookshelf) and says "Goodreads: connected" once found. Running it some other way?
-   Paste its address into the card, or set `NH_GOODREADS_UPSTREAM` on the theme container.
+Streaks, a yearly book goal, favourite authors and narrators, a Year in Review, and a server ranking
+to settle who really listens the most.
 
-3. Book pages fill in by themselves as people browse, or tick some libraries on the card and
-   press "Scan for ratings" to do them all in one go. The helper does the work on its own:
-   close the tab, come back later from any device, the card shows where it is and Stop ends
-   it. Results land as they come in. While a book is being looked up its page says so, and a
-   book Goodreads does not know says "No Goodreads match found".
-   The small "?" next to a score shows which Goodreads book it came from; admins can change
-   the match right there (type a search, or paste a Goodreads link), mark a book "Not on
-   Goodreads", or refresh the numbers. The same line sits in Audiobookshelf's Edit details
-   window, so you can fix matches book after book with its Next arrow. The switch on the card
-   turns the whole thing off for everyone.
+![Listening stats](docs/media/stats.webp)
 
-4. Scores move as more people rate a book. "Refresh numbers" on the card re-reads the score
-   of every book that already has a match, without matching it again, so your own picks
-   stay. It can also run by itself every month or every 3 months, for the whole library or
-   only books added in the last year.
+![Server ranking](docs/media/ranking.jpg)
 
-No account, no API key, nothing else to set up. The helper is
-[abs-tract](https://github.com/ahobsonsayers/abs-tract) (MIT) with a small patch that adds the
-rating numbers to its answers, built from `integrations/abs-tract` in this repo. If you already
-run abs-tract as an Audiobookshelf metadata provider, swap its image for this one: it does the
-same job plus ratings. Not running on Docker Compose? Any way of running that image and
-reaching it from the theme container works; `NH_GOODREADS_UPSTREAM` just needs its address
-without a trailing slash.
+## Better with other people
 
-**Importing ratings**: export from StoryGraph (Manage Your Data → Export), Goodreads
-(My Books → Import and export) or Hardcover (Account → Exports, or straight over the API with
-your key), pick the file under Settings → NanoHive Theme → Ratings & sharing. Matching goes by ISBN/ASIN, then
-title + author, then a close-match pass, and nothing is written until you confirm the dry-run
-list. Quarter stars survive.
+Rate and review books for everyone on your server, and see who else is reading the same thing. Nobody's
+book titles are shared unless the admin allows it, and each person can switch their own sharing off.
 
-**Family sharing**: the ranking, shared top titles and the who's-reading row work off small
-summaries each browser publishes. Listening TIME is on by default (it powers the ranking);
-anything that reveals which books people actually read ships OFF until an admin switches it on
-in the Social card. Every user keeps two personal sharing toggles on top, and `NH_SOCIAL=false`
-kills all of it at the container level.
+| | |
+|:--:|:--:|
+| ![Ratings and reviews](docs/media/reviews.jpg) | ![Who else is reading a book](docs/media/who.jpg) |
 
-**Security**: every API call is validated against ABS with the caller's own login token, so
-nobody can rate or write as someone else. Admin-only writes are proven by replaying the token
-against an admin-only ABS endpoint. ABS itself is never written to.
+- Bring your ratings from Goodreads, StoryGraph or Hardcover, or send them back
+- Show Goodreads scores next to your own ([needs one more small container](docs/SETUP.md#goodreads-ratings))
 
-**Building an app?** It can read and write NanoHive ratings with the login it already has,
-see [docs/API.md](docs/API.md).
+## On your phone
 
-**What's public**: things the page needs before login (logo, series covers and descriptions,
-profile photos, server defaults) are served without auth. Ratings, reviews, stats, reports and
-settings require login. Keep that in mind for profile photos.
+Works in the browser, or tap **Install app** in Chrome to put it on your home screen (needs https).
 
-**What's in `/data/nh`**:
+![Home, book page, player and queue on a phone](docs/media/phones.jpg)
 
-| File / folder | What it holds |
-|---|---|
-| `server-config.json` | UI-saved server defaults |
-| `ratings.json` | ratings + reviews |
-| `stats.json` / `progress.json` | shared listening + reading-progress summaries |
-| `collection-art.json` | collection icon overrides |
-| `reports.json` | user problem reports |
-| `prefs.json` | each user's settings (follows them between browsers) |
-| `reader-<user>.json` | each user's ebook bookmarks, highlights and notes |
-| `series-covers/`, `series-desc/` | series art + description overrides |
-| `user-avatars/` | profile photos |
-| `logo.*` | uploaded logo |
+## And the small stuff
 
-**Reset yourself**: clear the site's data, or in the console:
+- Up next: the next book in every series you're reading
+- "Did not finish" as its own mark, and notes on any book
+- Several versions of a book shown as one, and a check for duplicates
+- Books stuck at 99% can be marked finished in one tap
+- Collections with icons, proper author and narrator pages
+- Server stats, user photos, your own logo and problem reports for admins
+- 40 languages
 
-```js
-Object.keys(localStorage).filter(k => k.startsWith('nh-settings')).forEach(k => localStorage.removeItem(k));
-location.reload();
-```
+**Still on Audiobookshelf 2.x?** You get the look, search, filters, ratings, stats, ranking and admin tools.
+The queue, the new player, the phone app, light mode, icon sets, the book goal, notes and the new reader
+need version 3.
 
-## How it works
+## Questions
 
-nginx proxies everything to ABS untouched and rewrites the HTML on the way out: config and
-theme scripts are inlined into the page (before first paint, so nothing flashes stock). Inlined
-means no separate caching, so a rebuilt image is live on the next page load. Compression is
-handled so `sub_filter` can rewrite, and WebSockets pass through for progress sync.
+<details>
+<summary><b>Does it change my Audiobookshelf?</b></summary>
 
-## Compatibility
+No. It sits in front of it and adds the theme to the pages on the way to your browser. What NanoHive
+stores (ratings, settings, pictures) is in its own `/data/nh` folder, so keep that volume.
+</details>
 
-One image for both generations of Audiobookshelf. It checks every page and serves the theme built
-for that version. Tested against Audiobookshelf **2.36.0** and **3.0.0**. The theme works on ABS's
-own pages, so a big ABS UI change can break things until it's updated. Open an issue with your ABS version
-if something looks off. Not affiliated with the Audiobookshelf project.
+<details>
+<summary><b>Do the Audiobookshelf phone apps still work?</b></summary>
 
-## Build
+Yes, you can point them at the same address. They just keep their own look.
+</details>
 
-```bash
-docker build -t nanohive-abs-theme .
+<details>
+<summary><b>Does it work behind my reverse proxy, with https and single sign-on?</b></summary>
 
-# multi-arch:
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/rodzalendo/nanohive-abs-theme:latest --push .
+Yes, OIDC included. Point your proxy at NanoHive instead of Audiobookshelf.
+</details>
 
-# readable (unminified) theme inside the image:
-docker build --build-arg NH_MINIFY=false -t nanohive-abs-theme .
-```
+<details>
+<summary><b>Something looks off after an update</b></summary>
+
+Ctrl+R first. Still wrong? [Open an issue](https://github.com/rodzalendo/nanohive-abs-theme/issues) with your
+Audiobookshelf version and a screenshot.
+</details>
+
+More: [setup guide](docs/SETUP.md) · [all settings and how it works](docs/REFERENCE.md) ·
+[ratings API for app makers](docs/API.md)
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Bundled fonts are under the SIL Open Font License
-([theme3/fonts/LICENSES.txt](theme3/fonts/LICENSES.txt)), icon sets come from Lucide (ISC) and
-Phosphor Icons (MIT).
+MIT, see [LICENSE](LICENSE). Fonts are under the SIL Open Font License
+([list](theme3/fonts/LICENSES.txt)), icons come from several free sets ([list](theme3/icons/LICENSES.txt)).
+Not affiliated with the Audiobookshelf project.
