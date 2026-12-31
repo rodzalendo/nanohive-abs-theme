@@ -205,6 +205,28 @@ server {
         access_log off;
     }
 
+    # The installed app's icon, drawn by an admin's browser from this server's logo and
+    # colours (theme3/phone.js). The manifest adds ?v=, so a new one has a new address.
+    location ~ ^/_nh/(app-icon-(?:192|512|mask|ios)\.png)$ {
+        alias /data/nh/$1;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        access_log off;
+    }
+    location = /_nh/app-icon.json {
+        alias /data/nh/app-icon.json;
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        add_header X-Content-Type-Options "nosniff" always;
+        access_log off;
+        error_page 404 = @nh_no_icon;
+    }
+    location @nh_no_icon {
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        return 200 '{"on":false}';
+    }
+
     # The next three locations serve files an admin can REPLACE IN PLACE at the same
     # path, so they are sent "no-cache": the browser keeps its copy but has to ask
     # before reusing it, and nginx answers 304 from the ETag when nothing changed.
@@ -579,7 +601,13 @@ server {
     location ~ ^(?:/[A-Za-z0-9._~-]+)*/manifest\.webmanifest$ {
         js_content nh_ratings.manifest;
     }
-    # ^~: this one must not be caught by the pattern above
+    # iPhones take the icon from the page and not from the manifest. ABS 3 only as well:
+    # ABS 2 has its own outside of /images/.
+    location ~ ^(?:/[A-Za-z0-9._~-]+)*/images/ios_icon\.png$ {
+        js_content nh_ratings.iosIcon;
+        access_log off;
+    }
+    # ^~: this one must not be caught by the patterns above
     location ^~ /_nh/abs-raw/ {
         internal;
         subrequest_output_buffer_size 64k;

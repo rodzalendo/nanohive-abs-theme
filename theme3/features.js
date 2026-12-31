@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Features  v0.22.0  (injected build) */
+/* NanoHive ABS 3 - Features  v0.22.1  (injected build) */
 
 /* Everything NanoHive adds on top of ABS 3 beyond the look: the settings panel,
    ratings, the Goodreads and Hardcover integrations, the home carousel, stats,
@@ -1592,6 +1592,7 @@
           body: JSON.stringify(clean)
         })).then(function (r) {
           flashBtn(btn, r.ok ? okText : (T.srvErr || PANEL_T.en.srvErr));
+          if (r.ok && NH3.appIcon) NH3.appIcon(clean); // the installed app's icon follows (phone.js)
         }).catch(function () { flashBtn(btn, T.srvErr || PANEL_T.en.srvErr); });
       };
       // What to include (Pawel): the save used to be all-or-nothing, so making

@@ -1,4 +1,4 @@
-/* NanoHive ABS - JS Enhancements  v6.263.0  (injected build) */
+/* NanoHive ABS - JS Enhancements  v6.263.1  (injected build) */
 
 (function () {
   'use strict';
@@ -15748,7 +15748,7 @@
     }, { capture: true, passive: true });
   })();
 
-  const NH_THEME_VERSION = 'v3.5.0';
+  const NH_THEME_VERSION = 'v3.5.1';
   // The RELEASES LIST, not this version's own tag. Linking to
   // /releases/tag/<version> looked tidier, but it 404s for any build running
   // ahead of its release, which is every staging build, and any nightly. The

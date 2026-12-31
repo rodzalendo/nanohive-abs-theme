@@ -1,4 +1,4 @@
-/* NanoHive ABS - Server-wide Ratings API  v1.37.0  (nginx njs module)
+/* NanoHive ABS - Server-wide Ratings API  v1.37.1  (nginx njs module)
 
    A tiny JSON API that lets every user of this server rate books (stars +
    short review, Plex-style) and see everyone else's ratings. Runs entirely
@@ -1753,8 +1753,8 @@ function editions(r) {
 
 /* ---------------- The installed app (ABS 3) ----------------
    ABS 3 brings a web app manifest, so Chrome can install it as an app. ABS's own is
-   passed on and only what people see changes: the name and the colours from the
-   server's settings, two entries behind a long press on the icon, and "bring the open
+   passed on and only what people see changes: our icon or the one drawn
+   from this server's look (theme3/phone.js), the name and the colours from the server's settings, two entries behind a long press on the icon, and "bring the open
    window to the front" (launch_handler), so a tap on the icon or on a link never
    reloads a page that is playing. The id stays what Chrome used before (start_url):
    an app that is already installed is updated, not doubled.
@@ -1773,6 +1773,24 @@ function appWord(r, key, fallback) {
   });
   return out;
 }
+// set once an admin's browser has drawn the icon from the look saved for this server
+function ownIcon() {
+  try {
+    const j = JSON.parse(fs.readFileSync('/data/nh/app-icon.json', 'utf8'));
+    if (j && j.on === true && /^[a-z0-9]{1,20}$/.test(j.v)) return j.v;
+  } catch (e) {}
+  return '';
+}
+// iPhones take the icon from the page, at ABS's own address
+function iosIcon(r) {
+  let img = null;
+  if (ownIcon()) try { img = fs.readFileSync('/data/nh/app-icon-ios.png'); } catch (e) {}
+  if (!img) try { img = fs.readFileSync('/usr/share/nginx/nh-theme/v3/icons/app-nano-ios.png'); } catch (e) { return r.return(404); }
+  r.headersOut['Content-Type'] = 'image/png';
+  r.headersOut['Cache-Control'] = 'no-cache';
+  r.headersOut['X-Content-Type-Options'] = 'nosniff';
+  r.return(200, img);
+}
 async function manifest(r) {
   let res;
   try { res = await r.subrequest('/_nh/abs-raw' + r.uri); } catch (e) { return r.return(502); }
@@ -1788,6 +1806,12 @@ async function manifest(r) {
   const name = String(cfg.appName || r.variables.nh_app_name || '').trim().slice(0, 60);
   if (name) { m.name = name; m.short_name = name; }
   const tone = APP_TONES[cfg.baseTheme] || APP_TONES[r.variables.nh_app_theme] || APP_TONES.warm;
+  // new addresses, not new pictures under ABS's old ones: that is how Chrome notices that
+  // an app which is already installed has a new icon
+  const own = ownIcon();
+  m.icons = [['192', '192x192', 'any'], ['512', '512x512', 'any'], ['mask', '512x512', 'maskable']].map(function (x) {
+    return { src: own ? '/_nh/app-icon-' + x[0] + '.png?v=' + own : '/_nh/v3/icons/app-nano-' + x[0] + '.png', sizes: x[1], type: 'image/png', purpose: x[2] };
+  });
   m.background_color = tone;
   m.theme_color = tone;
   if (!m.id) m.id = m.start_url;
@@ -1803,4 +1827,4 @@ async function manifest(r) {
   r.return(200, JSON.stringify(m));
 }
 
-export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync, uid, look, reader, queue, manifest, mine, editions };
+export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync, uid, look, reader, queue, manifest, iosIcon, mine, editions };
