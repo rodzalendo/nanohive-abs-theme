@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f728c?style=flat-square" alt="MIT license"></a>
 </p>
 
-![NanoHive home page, then the same library in different colours](docs/media/hero.webp)
+<picture><source type="image/avif" srcset="docs/media/hero.avif"><img src="docs/media/hero.jpg" alt="NanoHive home page, then the same library in different colours"></picture>
 
 > [!IMPORTANT]
 > **It's safe to update to Audiobookshelf 3.** The same NanoHive image works with 2.x and 3.x and
@@ -51,14 +51,14 @@ Compose, TrueNAS, Unraid and reverse proxies: [setup guide](docs/SETUP.md).
 30 colours or any of your own, 12 base themes, light and dark, 27 fonts, 8 icon sets. Everyone picks
 their own look and it follows their account. Admins can set one for the whole server.
 
-![Changing colours, fonts and icons](docs/media/customize.webp)
+<picture><source type="image/avif" srcset="docs/media/customize.avif"><img src="docs/media/customize.jpg" alt="Changing colours, fonts and icons"></picture>
 
 ## Search everything at once
 
 One search box for all your libraries: books, series, authors, narrators and podcast episodes.
 Filters stack too: genre, author, narrator, rating, "not finished" and more.
 
-![Searching all libraries](docs/media/search.webp)
+<picture><source type="image/avif" srcset="docs/media/search.avif"><img src="docs/media/search.jpg" alt="Searching all libraries"></picture>
 
 ## A queue and a proper player
 
@@ -66,7 +66,7 @@ Line up books and podcast episodes from any library and drag them into order. Th
 server, so you can start on the computer and carry on from your phone. The player remembers the speed for
 each book, steps back a few seconds when you resume, and has bookmarks with notes.
 
-![Adding a book to the queue and reordering it](docs/media/queue.webp)
+<picture><source type="image/avif" srcset="docs/media/queue.avif"><img src="docs/media/queue.jpg" alt="Adding a book to the queue and reordering it"></picture>
 
 ## Series and books that look the part
 
@@ -85,7 +85,7 @@ easier reading.
 Streaks, a yearly book goal, favourite authors and narrators, a Year in Review, and a server ranking
 to settle who really listens the most.
 
-![Listening stats](docs/media/stats.webp)
+<picture><source type="image/avif" srcset="docs/media/stats.avif"><img src="docs/media/stats.jpg" alt="Listening stats"></picture>
 
 ![Server ranking](docs/media/ranking.jpg)
 
