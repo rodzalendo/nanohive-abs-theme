@@ -46,7 +46,7 @@ map $nh_flavor $nh_head {
     default '<script>if(document.querySelector("script[src*=_next],link[href*=_next]")){window.__NH_ABS3=true;document.documentElement.classList.add("nh-ready","nh-off");console.info("NanoHive could not tell which Audiobookshelf version this page is from, so the theme is paused here and ABS runs as stock. Please open an issue.");}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><style id="nh-fouc-blocker">html:not(.nh-off){background:${NH_FOUC_BG} !important;}html.nh-off body::before,html.nh-off body::after{content:none !important;}body::after{content:"";position:fixed;inset:0;z-index:2147483000;background:radial-gradient(circle at 80% 0%,var(--nh-amber-shadow,rgba(224,194,122,0.30)) 0%,transparent 60%),radial-gradient(circle at 15% 100%,var(--nh-amber-tint,rgba(224,194,122,0.12)) 0%,transparent 55%),var(--nh-canvas,${NH_FOUC_BG});opacity:1;transition:opacity .45s ease;}html.nh-ready body::after{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .5s;}body::before{content:"";position:fixed;top:50%;left:50%;width:38px;height:38px;margin:-19px 0 0 -19px;z-index:2147483001;border-radius:50%;border:3px solid var(--nh-amber-tint,rgba(224,194,122,0.14));border-top-color:var(--nh-amber,#e0c27a);box-shadow:0 0 28px var(--nh-amber-shadow,rgba(224,194,122,0.30));animation:nh-spin .9s linear infinite;transition:opacity .3s ease;}html.nh-ready body::before{opacity:0;visibility:hidden;animation:none;transition:opacity .3s ease,visibility 0s linear .35s;}@keyframes nh-spin{to{transform:rotate(360deg)}}</style><script>setTimeout(function(){document.documentElement.classList.add("nh-ready");},4000);</script><script><!--# include virtual="/_nh/core.js" --></script><script><!--# include virtual="/_nh/nh-early.js" --></script>';
 }
 map $nh_flavor $nh_tail {
-    v3      '<script><!--# include virtual="/_nh/v3/i18n.js" --></script><script><!--# include virtual="/_nh/v3/app.js" --></script><script><!--# include virtual="/_nh/v3/styles.js" --></script><script src="/_nh/v3/features.js"></script><script src="/_nh/v3/reader.js"></script>';
+    v3      '<script><!--# include virtual="/_nh/v3/i18n.js" --></script><script><!--# include virtual="/_nh/v3/app.js" --></script><script><!--# include virtual="/_nh/v3/styles.js" --></script><script src="/_nh/v3/features.js"></script><script src="/_nh/v3/player.js"></script><script src="/_nh/v3/phone.js"></script><script src="/_nh/v3/mine.js"></script><script src="/_nh/v3/books.js"></script><script src="/_nh/v3/reader.js"></script>';
     default '<script><!--# include virtual="/_nh/enhancements.js" --></script><script><!--# include virtual="/_nh/book-details.js" --></script>';
 }
 
@@ -110,6 +110,8 @@ server {
     # (social, stats, progress) sees the assigned value - a per-location set
     # would leave it empty everywhere else.
     set $nh_social_env "${NH_SOCIAL}";
+    set $nh_app_name "${NH_APP_NAME}";
+    set $nh_app_theme "${NH_BASE_THEME}";
     set $nh_gr_env "${NH_GOODREADS_UPSTREAM}";
 
     gzip on;
@@ -132,17 +134,17 @@ server {
         access_log off;
     }
 
-    # The two big ABS 3 files are loaded as files, not inlined: inlined, every page
+    # The big ABS 3 files are loaded as files, not inlined: inlined, every page
     # load carried them again. no-cache = kept by the browser, but it asks each time
     # whether the copy is still current (a 304), so an update shows up at once.
-    location ~ ^/_nh/v3/(features|reader)\.js$ {
+    location ~ ^/_nh/v3/(features|player|phone|mine|books|reader)\.js$ {
         alias /usr/share/nginx/nh-theme/v3/$1.js;
         add_header Cache-Control "no-cache";
         add_header X-Content-Type-Options "nosniff" always;
         access_log off;
     }
     # icon sets and fonts (theme3/icons, theme3/fonts)
-    location ~ ^/_nh/v3/(icons|fonts)/([a-z0-9-]+\.woff2)$ {
+    location ~ ^/_nh/v3/(icons|fonts)/([a-z0-9-]+\.(?:woff2|png))$ {
         alias /usr/share/nginx/nh-theme/v3/$1/$2;
         add_header Cache-Control "public, max-age=604800";
         add_header X-Content-Type-Options "nosniff" always;
@@ -332,6 +334,39 @@ server {
         client_max_body_size 16k;
         client_body_buffer_size 16k;
         js_content nh_ratings.reader;
+    }
+
+    # The listening queue (ABS 3): one list per user, shared by all their devices.
+    # Always the caller's own. 300 rows with long titles fit in the buffer (njs
+    # cannot read a body nginx spooled to a file).
+    location = /_nh/api/queue {
+        auth_request /_nh/api/whoami;
+        client_max_body_size 256k;
+        client_body_buffer_size 256k;
+        js_content nh_ratings.queue;
+    }
+
+    # What a user keeps about books (ABS 3): speed, "did not finish", notes, bookmarks in
+    # podcast episodes. Always the caller's own.
+    location = /_nh/api/mine {
+        auth_request /_nh/api/whoami;
+        client_max_body_size 256k;
+        client_body_buffer_size 256k;
+        js_content nh_ratings.mine;
+    }
+
+    # Which books are versions of one another, as decided by an admin (ABS 3).
+    # Everybody reads it, the twin below writes it.
+    location = /_nh/api/editions {
+        auth_request /_nh/api/whoami;
+        js_content nh_ratings.editions;
+    }
+    location = /_nh/api/editions-admin {
+        auth_request /_nh/admincheck;
+        set $nh_editions_admin 1;
+        client_max_body_size 16k;
+        client_body_buffer_size 16k;
+        js_content nh_ratings.editions;
     }
 
     location = /_nh/api/reports-admin {
@@ -537,6 +572,25 @@ server {
         default_type application/json;
         add_header Cache-Control "no-store" always;
         return 200 '{"id":"$nh_uid"}';
+    }
+
+    # Installing as an app (ABS 3): ABS's own manifest with our name, colours and
+    # shortcuts. ABS 2 names its manifest differently and never comes here.
+    location ~ ^(?:/[A-Za-z0-9._~-]+)*/manifest\.webmanifest$ {
+        js_content nh_ratings.manifest;
+    }
+    # ^~: this one must not be caught by the pattern above
+    location ^~ /_nh/abs-raw/ {
+        internal;
+        subrequest_output_buffer_size 64k;
+        proxy_pass ${ABS_UPSTREAM}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $nh_host;
+        proxy_set_header X-Forwarded-Host $nh_fwd_host;
+        proxy_set_header X-Forwarded-Proto $nh_fwd_proto;
+        proxy_set_header Accept-Encoding "";
+        proxy_set_header Cookie "";
+        proxy_read_timeout 15s;
     }
 
     location = /_nh/api/whoami {

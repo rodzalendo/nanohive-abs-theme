@@ -1,4 +1,6 @@
-"""Builds theme3/icons/{line,light,solid}.woff2 and names.js.
+"""Builds theme3/icons/{line,light,solid,extra}.woff2 and names.txt.
+
+extra holds the one icon Material does not have (shapes.py), for ABS's own set.
 
 Each font is a drop-in for the icons ABS 3 draws with Material Symbols: same code
 points, same ligature names, same box. ABS keeps its own markup, only the font under
@@ -14,11 +16,11 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
+from shapes import BOOK_OFF, BOOK_OFF_FULL, UPM, cross, font_shape, glyph_of, lines, stroke
 
 mat = json.load(open(sys.argv[1]))
 luc, pho, out = sys.argv[2:5]
 rows = [l.strip().split('|') for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map.txt')) if l.strip() and l[0] != '#']
-UPM = 960
 
 def phos(folder, ttf):
     css = open(os.path.join(pho, folder, 'style.css'), encoding='utf8').read()
@@ -32,6 +34,9 @@ SETS = {
     'solid': phos('fill', 'Phosphor-Fill.ttf') + (2,),
 }
 BOLD = phos('bold', 'Phosphor-Bold.ttf')
+# the crossed-out book, as thick as the rest of its set
+open_book = stroke(lines(os.path.join(luc, '..', 'icons', 'book-open.svg')), 1)
+OFF = {'line': cross(open_book, 1, .9), 'light': cross(font_shape(SETS['light'][1], SETS['light'][0]['book-open']), .56, .8), 'solid': cross(font_shape(SETS['solid'][1], SETS['solid'][0]['book-open']), .95, .9)}
 missing = []
 for name, (cps, src, col) in SETS.items():
     gs, cmap, hmtx = src.getGlyphSet(), src.getBestCmap(), src['hmtx']
@@ -64,6 +69,7 @@ for name, (cps, src, col) in SETS.items():
         cm.setdefault(mat[r[0]], g)
         liga.append('  sub ' + ' '.join('l_' + c for c in r[0]) + ' by ' + g + ';')
         if r[0] == 'beenhere': liga.append('  sub ' + ' '.join('l_' + c for c in 'BeenHere') + ' by ' + g + ';')
+    glyphs['i_book_off'], metrics['i_book_off'], cm[BOOK_OFF] = glyph_of(OFF[name]), (UPM, 0), 'i_book_off'
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(list(glyphs)); fb.setupCharacterMap(cm)
     fb.setupGlyf(glyphs)
@@ -76,5 +82,13 @@ for name, (cps, src, col) in SETS.items():
     fb.font.flavor = 'woff2'
     p = os.path.join(out, name + '.woff2'); fb.save(p)
     print(name, len(liga), 'icons', os.path.getsize(p), 'bytes')
+fb = FontBuilder(UPM, isTTF=True)
+fb.setupGlyphOrder(['.notdef', 'i_book_off', 'i_book_off_full']); fb.setupCharacterMap({BOOK_OFF: 'i_book_off', BOOK_OFF_FULL: 'i_book_off_full'})
+g = {'.notdef': TTGlyphPen(None).glyph(), 'i_book_off': glyph_of(OFF['line']), 'i_book_off_full': glyph_of(OFF['solid'])}
+fb.setupGlyf(g); fb.setupHorizontalMetrics({n: (UPM, getattr(x, 'xMin', 0) or 0) for n, x in g.items()})
+fb.setupHorizontalHeader(ascent=1056, descent=-96)
+fb.setupOS2(sTypoAscender=1056, sTypoDescender=-96, usWinAscent=1056, usWinDescent=96)
+fb.setupNameTable({'familyName': 'NanoHive extra', 'styleName': 'Regular', 'licenseDescription': 'Lucide, ISC'})
+fb.setupPost(); fb.font.flavor = 'woff2'; fb.save(os.path.join(out, 'extra.woff2'))
 if missing: print('MISSING', missing); sys.exit(1)
 open(os.path.join(out, 'names.txt'), 'w').write(' '.join(r[0] for r in rows))

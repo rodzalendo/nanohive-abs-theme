@@ -55,14 +55,43 @@ const T = {
   vi: 'Trang trước|Trang sau|Nhỏ hơn|Lớn hơn|Tải trang này xuống|Mục lục|Đánh dấu trang này|Dấu trang|Chữ và trang|Trang|Quay lại {0}|Còn {0} trong chương|Còn {0} trong sách|Sách này không có mục lục.|Tự động|Giấy|Trắng|Đen|Phông chữ|Có chân|Không chân|Của sách|Bố cục|Một trang|Hai trang|Cuộn|Giãn dòng|Lề|Hẹp|Bình thường|Rộng|Căn đều hai bên|Chữ đậm hơn|Chưa lưu gì cả.|Chọn một đoạn chữ để tô sáng hoặc thêm ghi chú.|Tô sáng|Ghi chú|Sao chép|Đã sao chép|Biểu tượng|Cổ điển|Nét|Mảnh|Đặc|Màu từ bìa sách|Các nút và điểm nhấn trên trang sách lấy màu từ bìa.|Tiếp theo|Ẩn Tiếp theo|Mục tiêu sách {0}|Ẩn mục tiêu năm|Đặt mục tiêu|Số sách muốn đọc xong năm nay|Bạn muốn hoàn thành bao nhiêu cuốn sách trong năm nay?|Đã đạt mục tiêu!|Vượt kế hoạch {0} cuốn|Chậm kế hoạch {0} cuốn|Đúng tiến độ|Sáng hoặc tối|Sáng|Tối|Dễ đọc, kể cả với người khó đọc|Đã dừng tìm kiếm. Hãy thay đổi mục bạn muốn ở trên rồi tìm lại.|Đã xong năm {0}|Đánh dấu là đã xong, chưa nghe ở đây|Vượt mục tiêu {0} cuốn'
 };
 
-const out = { __meta: '1.9.1' };
-KEYS.forEach((k) => { out[k] = {}; });
-Object.keys(T).forEach((l) => {
-  const row = T[l].split('|');
-  if (row.length !== KEYS.length) throw new Error('strings.js: ' + l + ' has ' + row.length + ' strings, expected ' + KEYS.length);
-  row.forEach((v, i) => {
-    if (/\{0\}/.test(T.en.split('|')[i]) !== /\{0\}/.test(v)) throw new Error('strings.js: ' + l + ' ' + KEYS[i] + ' lost its {0}');
-    out[KEYS[i]][l] = v;
+// the queue, the player and the app on the phone (theme3/player.js)
+const KEYS_Q = ('qTitle qNow qNext qFrom qAdd qPlayNext qRemove qAdded qAddedN qSoon qCleared qRemoved qUndo qOpen qAuto qEmpty qHint qDrag qFull qGone qFail qNoAudio qAll qMenu ' +
+  'plVolume plSpeed plTimer plSettings plPause inApp inHttps inApple qClear').split(' ');
+const TQ = {
+  en: 'Queue|Now playing|Next in queue|Next from {n}|Add to queue|Play next|Remove from queue|Added to the queue|{n} added to the queue|Plays next|Queue cleared|Removed from the queue|Undo|Open|Play the next one automatically|Nothing in the queue|Add books and episodes from any library: open the three dots menu on a cover, or use the queue button on its page.|Move|The queue is full|{t} is no longer available|That did not work. Is the server reachable?|Nothing to listen to there|Add all to the queue|More|Volume|Speed|Timer|Settings|Pause|Install app|Browsers only install apps from a secure address. Open this page over https and try again.|Tap the Share button, then choose Add to Home Screen.|Clear',
+};
+
+// What is mine about a book (mine.js) and which books are the same (books.js)
+const KEYS_M = ('ksToggle ksHint gbLabel gbHint vrToggle vrHint mkCard mkShape mk_round mk_corner mk_ribbon mk_strip mk_plain mkBar mkNone mkOwn mkReset ic_duo ic_pixel ic_sketch ic_stamp ' +
+  'bmAdded bmGone bmEp bmBook bmNote bmAdd bmHint dnfName dnfOn dnfOff dnfSaid dnfGone ntTitle ntAdd ntPh ntPrivate ltHide ' +
+  'vrTitle vrNoName vrEdit vrHint2 vrFind vrLink vrApart dupTitle dupHint dupAcross dupBtn dupRun dupStep dupNone dupFound dupWhyFile dupWhyId dupWhyText dupNot dupAgain dupHidden dupDel').split(' ');
+const TM = {
+  en: 'Remember the speed of each book and podcast|Each one starts again at the speed you last used for it.|Go back when you resume|After a pause, play starts a few seconds earlier so you can pick up the thread.|Show versions of a book as one|The same book read by someone else, or as an e-book. The book page has a switch between them.|Marks on covers|Style|Round|Corner|Ribbon|Strip|Icon only|Progress bar on covers|None|Own colour|Back to the default look|Duotone|Pixel|Hand-drawn|Stamp|Bookmark added|Bookmark removed|This episode|This book|Note (optional)|Add a bookmark here|Press the bookmark button in the player to save a spot.|Did not finish|Mark as did not finish|Remove the did not finish mark|Marked as did not finish|No longer marked as did not finish|My note|Add a note|What do you want to remember about it?|Only you can see this.|Hide finished|Versions|Narrator unknown|Edit versions|Find the same book in this library and link it. Both are then shown as one.|Search by title|Link|Not the same book|Duplicates|Finds recordings you have twice. The files and their language are compared, so translations and other narrators do not count.|Also compare between libraries|Check for duplicates|Reading {n}|Comparing files: {n} of {t}|No duplicates. Books checked: {n}.|Found: {n}|Same files|Same ASIN or ISBN|Same title, author and length|Not a duplicate|Show again|Marked as not a duplicate: {n}|Nothing is deleted here. Open the one you do not need and delete it there.',
+};
+Object.assign(TM, require('./mine-strings'));
+
+const out = { __meta: '2.3.0' };
+const read = (KEYS, T, name) => {
+  KEYS.forEach((k) => { out[k] = {}; });
+  const holes = (v) => (v.match(/\{\w+\}/g) || []).sort().join(' '), en = T.en.split('|');
+  Object.keys(T).forEach((l) => {
+    const row = T[l].split('|');
+    if (row.length !== KEYS.length) throw new Error(name + ': ' + l + ' has ' + row.length + ' strings, expected ' + KEYS.length);
+    row.forEach((v, i) => {
+      if (holes(en[i]) !== holes(v)) throw new Error(name + ': ' + l + ' ' + KEYS[i] + ' has other placeholders than English');
+      out[KEYS[i]][l] = v;
+    });
   });
-});
+};
+read(KEYS, T, 'strings.js');
+Object.assign(TQ, require('./queue-strings')); // every language but English
+read(KEYS_Q, TQ, 'strings.js (queue)');
+read(KEYS_M, TM, 'strings.js (mine)');
+// "You" in front of your own stars, as the subject of the row (rt_you is written for "(you)")
+out.rtRowYou = {
+  en: 'You', pl: 'Ty', de: 'Du', fr: 'Vous', es: 'Tú', it: 'Tu', pt: 'Você', nl: 'Jij', cs: 'Vy', sk: 'Vy', da: 'Du', sv: 'Du', no: 'Du', fi: 'Sinä', ru: 'Вы', uk: 'Ви', be: 'Вы',
+  bg: 'Вие', hr: 'Vi', sl: 'Vi', hu: 'Te', ro: 'Tu', lt: 'Jūs', lv: 'Jūs', et: 'Sina', el: 'Εσείς', tr: 'Siz', ca: 'Tu', eu: 'Zu', is: 'Þú', ja: 'あなた', ko: '나', zh: '你',
+  ar: 'أنت', he: 'שלך', fa: 'شما', hi: 'आप', bn: 'আপনি', gu: 'તમે', vi: 'Bạn',
+};
 module.exports = out;

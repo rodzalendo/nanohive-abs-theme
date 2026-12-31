@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Reader  v1.1.0  (injected build) */
+/* NanoHive ABS 3 - Reader  v1.1.1  (injected build) */
 
 /* The e-reader's own screen. ABS 3 opens the book, keeps your place and cleans up
    what books are allowed to run (foliate-js inside its overlay). All of that stays.
@@ -349,6 +349,8 @@
   function moved(d) {
     if (!R || !R.ui) return;
     R.loc = d;
+    var go = NH3.readAt; // opened from the bookmarks window (mine.js)
+    if (go && go.key === R.key) { NH3.readAt = null; later(function () { jump(R.fixed ? Number(go.c) : go.c); }); }
     var ui = R.ui, ch = d.tocItem && d.tocItem.label ? String(d.tocItem.label).trim() : '';
     var total = d.section && d.section.total, cur = d.section && d.section.current;
     var f = R.fixed && total ? (total > 1 ? cur / (total - 1) : 1) : (d.fraction || 0);

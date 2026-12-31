@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Features  v0.15.1  (injected build) */
+/* NanoHive ABS 3 - Features  v0.22.0  (injected build) */
 
 /* Everything NanoHive adds on top of ABS 3 beyond the look: the settings panel,
    ratings, the Goodreads and Hardcover integrations, the home carousel, stats,
@@ -436,7 +436,8 @@
     }
     const ic = light ? 'dark_mode' : 'light_mode', say = light ? T.modeDark : T.modeLight, s = b.firstChild;
     if (s.textContent !== ic) s.textContent = ic;
-    if (b.title !== say) { b.title = say; b.setAttribute('aria-label', say); }
+    if (b.getAttribute('aria-label') !== say) b.setAttribute('aria-label', say);
+    nh3Tip(b);
     // the settings follow when the switch in the bar (or another device) is used
     const mb = document.getElementById('nh-mode-buttons'), sig = light ? 'l' : 'd';
     if (mb && mb.dataset.sig !== sig) {
@@ -448,20 +449,20 @@
   }
 
   // Icon sets (theme3/icons): each button shows its own drawings, whatever is on now.
-  const NH3_ICONSETS = ['classic', 'line', 'light', 'solid'];
+  const NH3_ICONSETS = ['classic', 'line', 'light', 'solid', 'duo', 'pixel', 'sketch', 'stamp'];
   function nh3IconButtons(host) {
     const T = panelT();
     if (!document.getElementById('nh3-iconsets')) {
       const st = document.createElement('style');
       st.id = 'nh3-iconsets';
-      st.textContent = NH3_ICONSETS.slice(1).map((k) => '@font-face{font-family:"NHP ' + k + '";src:url(/_nh/v3/icons/' + k + '.woff2) format("woff2");}').join('') +
+      st.textContent = NH3_ICONSETS.slice(1).map((k) => '@font-face{font-family:"NHP ' + k + '";src:url(/_nh/v3/icons/' + k + '.woff2?5) format("woff2");}').join('') +
         '#nh-icon-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}@media (max-width:640px){#nh-icon-buttons{grid-template-columns:repeat(2,minmax(0,1fr));}}' +
         '#nh-icon-buttons button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 10px;border-radius:12px;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--nh-text-2);background:var(--nh-rail);}' +
         '#nh-icon-buttons button.nh-picked,#nh-mode-buttons button.nh-picked{color:var(--nh-text-1);}' +
         '#nh-mode-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}' +
         '#nh-mode-buttons button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;cursor:pointer;font-size:.86rem;font-weight:600;color:var(--nh-text-2);background:var(--nh-rail);}' +
         '#nh-mode-buttons .material-symbols{font-size:20px;}' +
-        '@media (max-width:640px){#nh-icon-buttons i{font-size:19px !important;letter-spacing:5px !important;}}#nh-icon-buttons i{font-style:normal;font-size:23px;line-height:1;white-space:nowrap;letter-spacing:7px;margin-inline-end:-7px;font-feature-settings:"liga";-webkit-font-smoothing:antialiased;}';
+        '@media (max-width:640px){#nh-icon-buttons i{font-size:19px !important;letter-spacing:5px !important;}}#nh-icon-buttons i{font-style:normal;font-weight:400;font-size:24px;line-height:1;white-space:nowrap;letter-spacing:7px;margin-inline-end:-7px;font-feature-settings:"liga";-webkit-font-smoothing:antialiased;}';
       document.head.appendChild(st);
     }
     host.innerHTML = '';
@@ -660,6 +661,19 @@
         #nh-settings-panel .nh-ho-grip { display: none; }
         #nh-settings-panel .nh-ho-item { padding-left: 12px; gap: 6px; }
         #nh-settings-panel .nh-ho-name { white-space: normal; line-height: 1.25; }
+      }
+      /* phones: the whole screen, the X beside the title and later beside the tabs */
+      @media (max-width: 640px) {
+        #nh-settings-modal { align-items: stretch; }
+        #nh-settings-modal .nh-modal-container { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top); }
+        #nh-settings-modal .nh-modal-close-row { position: absolute; z-index: 50; top: calc(env(safe-area-inset-top) + 9px); inset-inline-end: 10px; padding: 0; }
+        #nh-settings-modal .nh-modal-close { width: 44px; height: 44px; padding: 0; }
+        #nh-settings-modal .nh-head { padding: 16px 48px 0 4px; }
+        #nh-settings-modal .nh-head h1 { font-size: 1.4rem; }
+        #nh-settings-modal .nh-head p { font-size: 0.85rem; }
+        #nh-settings-modal .nh-bar { top: 4px; margin: 14px 0 16px; }
+        #nh-settings-modal #nh-ptabs { margin-inline-end: 44px; }
+        #nh-settings-modal .nh-modal-body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
       }
     `;
     document.head.appendChild(s);
@@ -1023,6 +1037,11 @@
         </section>
 
         <section class="nh-card">
+          <h2 class="nh-card-title">${T.mkCard}</h2>
+          <div id="nh-marks-ui"></div>
+        </section>
+
+        <section class="nh-card">
           <h2 class="nh-card-title">${T.brandCard}</h2>
           <div class="nh-field">
             <label class="nh-label">${T.appName}</label>
@@ -1090,6 +1109,9 @@
         <section class="nh-card">
           <h2 class="nh-card-title">${T.apCard}</h2>
           <div class="nh-lines">
+            <div id="nh-tog-keepspeed"></div>
+            <p class="nh-hint">${T.ksHint}</p>
+            <div class="nh-row"><label class="nh-label">${T.gbLabel}</label><p class="nh-hint">${T.gbHint}</p><div id="nh-sel-back"></div></div>
             <div id="nh-tog-autoplay"></div>
             <p class="nh-hint">${T.apHint}</p>
             <div id="nh-tog-finishedtools"></div>
@@ -1099,6 +1121,8 @@
         <section class="nh-card">
           <h2 class="nh-card-title">${T.coversCard}</h2>
           <div class="nh-lines">
+            <div id="nh-tog-versions"></div>
+            <p class="nh-hint">${T.vrHint}</p>
             <div id="nh-tog-seriescards"></div>
             <div id="nh-tog-seriesprogress"></div>
             <p class="nh-hint">${T.sprHint}</p>
@@ -1284,6 +1308,20 @@
     panel.querySelector('#nh-tog-sharereading').appendChild(createToggle(T.srToggle || PANEL_T.en.srToggle, 'shareReading'));
     panel.querySelector('#nh-tog-ratingname').appendChild(createToggle(T.rnToggle || PANEL_T.en.rnToggle, 'shareRatingName'));
     panel.querySelector('#nh-tog-shareratings').appendChild(createToggle(T.rsToggle || PANEL_T.en.rsToggle, 'shareRatings'));
+    panel.querySelector('#nh-tog-keepspeed').appendChild(createToggle(T.ksToggle, 'keepSpeed'));
+    panel.querySelector('#nh-tog-keepspeed').addEventListener('click', () => setTimeout(() => { if (NH3.mine) NH3.mine.ownRate(); }, 0));
+    (function () {
+      const sel = document.createElement('select'), sec = (n) => { try { return new Intl.NumberFormat(NH3.lang(), { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(n); } catch (e) { return n + ' s'; } };
+      sel.className = 'nh-er-select';
+      [0, 3, 5, 10, 15, 20, 30, 60].forEach((n) => { const o = document.createElement('option'); o.value = String(n); o.textContent = n ? sec(n) : T.cmRefOff; sel.appendChild(o); });
+      sel.value = String(nhSettings.resumeBack);
+      if (!sel.value) sel.value = '5';
+      sel.addEventListener('change', () => { nhSettings.resumeBack = Number(sel.value); saveSettings(); });
+      panel.querySelector('#nh-sel-back').appendChild(sel);
+      nhSelectify(sel);
+    })();
+    if (NH3.mine) NH3.mine.MARKS.ui(panel.querySelector('#nh-marks-ui'), () => { saveSettings(); applySettings(); }, createToggle);
+    panel.querySelector('#nh-tog-versions').appendChild(createToggle(T.vrToggle, 'joinVersions'));
     panel.querySelector('#nh-tog-autoplay').appendChild(createToggle(T.apToggle || PANEL_T.en.apToggle, 'autoplaySeries'));
     panel.querySelector('#nh-tog-finishedtools').appendChild(createToggle(T.fdToggle || PANEL_T.en.fdToggle, 'finishedTools'));
     (function buildBookSites() {
@@ -1561,12 +1599,13 @@
       // with it. Four areas, all on by default; an UNCHECKED area keeps whatever
       // the server config already holds for those keys rather than overwriting it.
       const NH_SRV_GROUPS = {
-        look: ['appName', 'showLogoText', 'colorizeLogo', 'logoUrl', 'accentColor', 'baseTheme', 'mainFont', 'fontScale', 'iconSet', 'coverColors', 'bgMotion'],
+        look: ['appName', 'showLogoText', 'colorizeLogo', 'logoUrl', 'accentColor', 'baseTheme', 'mainFont', 'fontScale', 'iconSet', 'coverColors', 'bgMotion',
+          'mkShape', 'mkFin', 'mkDnf', 'mkPrg', 'mkFinC', 'mkDnfC', 'mkPrgC', 'mkBar'],
         home: ['carouselTiming', 'showHeroCarousel', 'showCustomRecentSeries', 'recentSeriesCount',
           'continueReadingMode', 'showRateFinished', 'showMarkFinished', 'showUpNext', 'showGoal', 'homeOrder',
           'hideHomeRecentlyAdded', 'hideHomeRecentSeries', 'hideHomeContinueSeries', 'hideHomeListenAgain', 'hideHomeDiscover', 'hideHomeNewAuthors'],
         library: ['hideRailSeries', 'hideRailCollections', 'hideRailAuthors', 'hideRailNarrators', 'hideRailStats', 'startPage',
-          'customSeriesCards', 'seriesProgressBadge', 'seriesCoverMode', 'globalSearch', 'modernFilters', 'bookSites', 'autoplaySeries', 'finishedTools'],
+          'customSeriesCards', 'seriesProgressBadge', 'seriesCoverMode', 'globalSearch', 'modernFilters', 'bookSites', 'autoplaySeries', 'finishedTools', 'keepSpeed', 'resumeBack', 'joinVersions'],
         // rest = every key not claimed above, so new settings are covered
         // automatically instead of silently never becoming saveable.
       };
@@ -2080,6 +2119,8 @@
         check().then((st) => { if (st !== 'on' && !urlIn.value) nhCmDiscover().then((hit) => { if (hit) saveUrl(hit); }); });
       })();
 
+      if (NH3.books) gridEl.appendChild(NH3.books.dupCard());
+
       const sessSec = document.createElement('section');
       sessSec.className = 'nh-card nh-tab-admin';
       sessSec.innerHTML = '<h2 class="nh-card-title">' + (T.seshTitle || PANEL_T.en.seshTitle) + '</h2>' +
@@ -2149,11 +2190,11 @@
     // something only it contains and has a fixed place: tab, column, position. A card
     // nobody placed lands in Library (or Server) instead of disappearing.
     const nhTabs = [
-      ['look', T.tabLook, 'palette', [['#nh-theme-buttons', '#nh-tog-bg'], ['#nh-font-buttons', '#nh-in-name']]],
+      ['look', T.tabLook, 'palette', [['#nh-theme-buttons', '#nh-tog-bg', '#nh-in-name'], ['#nh-font-buttons', '#nh-marks-ui']]],
       ['home', T.spViewHome, 'home', [['#nh-home-rows'], ['#nh-tog-herocarousel', '#nh-tog-customseries']]],
       ['library', T.spViewLibrary, 'menu_book', [['#nh-togs-rail', '#nh-tog-gsearch'], ['#nh-tog-seriescards', '#nh-tog-autoplay', '#nh-booksites']]],
       ['rate', T.tabRate, 'star', [['#nh-tog-ratings', '#nh-imp-mount', '#nh-gr-new', '#nh-sg-new'], ['#nh-tog-familystats', '#nh-hc-key']]],
-      ['server', T.tabServer, 'dns', [['#nh-srv-feats', '#nh-srv-save'], ['#nh-soc-flags', '#nh-sesh-list'], ['#nh-cm-url']]],
+      ['server', T.tabServer, 'dns', [['#nh-srv-feats', '#nh-srv-save'], ['#nh-soc-flags', '#nh-sesh-list'], ['#nh-cm-url', '#nh-dup']]],
     ].filter((t) => t[0] !== 'server' || panel.querySelector('.nh-card.nh-tab-admin'));
     const nhShowTab = (id) => {
       if (!nhTabs.some((t) => t[0] === id)) id = 'look';
@@ -2600,7 +2641,8 @@
           if (isEbookOnly && nhEbookFormat) tags.push(String(nhEbookFormat).toUpperCase());
 
           const narrator = itemData.media?.metadata?.narratorName;
-          if (narrator) tags.push(`${t.narratedBy} ${narrator}`);
+          // a full cast is not a tag any more, it filled two lines (Pawel): one or two names only
+          if (narrator && String(narrator).split(',').length <= 2) tags.push(`${t.narratedBy} ${narrator}`);
 
           const genres = itemData.media?.metadata?.genres || [];
           if (genres.length > 0) tags.push(genres[0]);
@@ -8385,6 +8427,8 @@
       seq: m2 ? parseFloat(m2[2]) : Infinity,
     };
   }
+  // versions of one book count as one (books.js)
+  const nhLfOnce = (l) => (nhLf.mode !== 'series' && NH3.books ? NH3.books.fold(l) : l);
   function nhLfProgressOf(pgMap, id) { return pgMap[id] || 'none'; }
   function nhLfProgressMap() {
     const map = {};
@@ -8394,6 +8438,8 @@
         map[p.libraryItemId] = p.isFinished ? 'finished' : ((p.progress || 0) > 0 ? 'progress' : 'none');
       });
     } catch (e) {}
+    const my = NH3.mine ? NH3.mine.state().items : {};
+    Object.keys(my).forEach((id) => { if (my[id].d && map[id] !== 'finished') map[id] = 'dnf'; });
     return map;
   }
   // What a series counts as, from its member books: done / started / untouched.
@@ -8402,7 +8448,7 @@
     const ids = (li.books || []).map((b) => b.id || b.libraryItemId).filter(Boolean);
     if (!ids.length) return 'none';
     let done = 0, started = 0;
-    ids.forEach((id) => { const s = pg[id]; if (s === 'finished') done++; else if (s === 'progress') started++; });
+    ids.forEach((id) => { const s = pg[id]; if (s === 'finished') done++; else if (s === 'progress' || s === 'dnf') started++; });
     if (done === ids.length) return 'finished';
     return (done || started) ? 'progress' : 'none';
   }
@@ -8493,7 +8539,7 @@
       const order = (dim === 'tracks' ? NH_LF_TRACKS : NH_LF_MISSING).map((x) => x[0]);
       vals.sort((a, b) => order.indexOf(a.v) - order.indexOf(b.v));
     } else if (dim === 'progress') {
-      const order = { finished: 0, progress: 1, none: 2 };
+      const order = { finished: 0, progress: 1, dnf: 2, none: 3 };
       vals.sort((a, b) => (order[a.v] === undefined ? 9 : order[a.v]) - (order[b.v] === undefined ? 9 : order[b.v]));
     } else if (dim === 'decade') vals.sort((a, b) => b.v.localeCompare(a.v));
     else if (dim === 'format') {
@@ -8518,6 +8564,7 @@
     if (dim === 'progress') {
       return v === 'finished' ? (T.lfPgFinished || PANEL_T.en.lfPgFinished)
         : v === 'progress' ? (T.lfPgInProgress || PANEL_T.en.lfPgInProgress)
+        : v === 'dnf' ? T.dnfName
         : (T.lfPgNot || PANEL_T.en.lfPgNot);
     }
     if (dim === 'format') {
@@ -9661,7 +9708,7 @@
       foot.appendChild(done);
     }
     const txt = (nhLf.view && nhLf.items)
-      ? nhFfT('mfShowing').replace('{n}', nhLf.view.length).replace('{t}', nhLf.items.length)
+      ? nhFfT('mfShowing').replace('{n}', nhLfOnce(nhLf.view).length).replace('{t}', nhLfOnce(nhLf.items).length)
       : '';
     if (info.textContent !== txt) info.textContent = txt;
   }
@@ -9988,12 +10035,13 @@
       nhLf.view = list.map((x) => x.e);
       nhLf.needReset = true;
     }
-    nhTxt(cnt, nhLf.view.length + ' / ' + nhLf.items.length);
+    const shown = nhLfOnce(nhLf.view);
+    nhTxt(cnt, shown.length + ' / ' + nhLfOnce(nhLf.items).length);
 
     // ABS 3: its grid is fed by the Next server, so the composed list gets our own
     // grid in its place (nh3LfGrid), same cards, badges and play button.
     if (nhLf.needReset) nhLf.needReset = false;
-    nh3LfGrid(nhLf.view, nhLf.mode);
+    nh3LfGrid(shown, nhLf.mode);
     nhLfEmptyState(nhLf.view.length === 0);
   }
 
@@ -10318,6 +10366,7 @@
     try { prog = (NH3.user && NH3.user.mediaProgress) || []; } catch (e) {}
     const finished = {};
     prog.forEach((x) => { if (x && x.isFinished) finished[x.libraryItemId] = 1; });
+    rows.forEach((x) => { if (nh3Dnf(x.id)) finished[x.id] = 1; }); // given up on: passed over too
     const all = rows.map((it) => ({
       id: it.id,
       title: (it.media && it.media.metadata && it.media.metadata.title) || '',
@@ -10935,7 +10984,7 @@
     try { prog = window.$nuxt.$store.state.user.user.mediaProgress || []; } catch (e) {}
     const now = Date.now();
     return prog.filter((x) => {
-      if (!x || x.isFinished || !x.libraryItemId || x.episodeId) return false;
+      if (!x || x.isFinished || !x.libraryItemId || x.episodeId || nh3Dnf(x.libraryItemId)) return false;
       const p = Math.max(x.progress || 0, x.ebookProgress || 0);
       if (p < NH_ALMOST_MIN || p >= 1) return false;
       const lu = x.lastUpdate || 0;
@@ -14298,12 +14347,145 @@
       .then(j => {
         nhRt.ratings = (j.items && j.items[body.itemId]) || {};
         nhRt.err = false;
+        if (nhRt.closing) { nhRt.closing = false; nhRt.editorOpen = false; nhRt.draft = null; }
         nhRtRender();
         // Let the card badges / library filter (enhancements.js) patch their
         // shared ratings map without a refetch.
         try { window.dispatchEvent(new CustomEvent('nh-rating-change', { detail: { itemId: body.itemId, ratings: nhRt.ratings } })); } catch (e) {}
       })
-      .catch(() => { if (statusEl) statusEl.textContent = nhRtT().err; });
+      .catch(() => { nhRt.closing = false; if (statusEl) statusEl.textContent = nhRtT().err; });
+  }
+
+  function nhRtEl(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  // "4.0" next to "4.5": scores in one row keep one shape
+  function nhRtOneDec(v) { const t = nhRtStarText(v); return /^\d+$/.test(t) ? t + '.0' : t; }
+
+  // Stars you can point at: hovering shows the value, a click gives it.
+  function nhRtPick(stars, rest, show, pick) {
+    const valFrom = (e) => {
+      const rect = stars.getBoundingClientRect();
+      // Rating precision is a setting (full / half / quarter stars)
+      const st = (window.__nhStarStep && window.__nhStarStep()) || 0.5;
+      const v = Math.ceil(((e.clientX - rect.left) / rect.width) * (5 / st)) * st;
+      return Math.max(st, Math.min(5, v));
+    };
+    stars.addEventListener('mousemove', (e) => { const v = valFrom(e); nhRtFillSet(stars, stars._fill, v); show(v); });
+    stars.addEventListener('mouseleave', () => { nhRtFillSet(stars, stars._fill, rest); show(null); });
+    stars.addEventListener('click', (e) => pick(valFrom(e), e));
+  }
+
+  // Your own rating in the row. Not rated yet: click a star. Rated: a click opens the
+  // small window with the big stars, the review and Remove. A finger is too wide for the
+  // small stars, so a tap always opens that window.
+  function nhRtMine(T, mine) {
+    const g = nhRtEl('span', 'nh-rt-g nh-rt-me');
+    const P = (window.__nhPanelT && window.__nhPanelT()) || {};
+    const toggle = (on) => {
+      nhRt.editorOpen = on;
+      if (on) { if (nhRt.draft === null) nhRt.draft = (mine && mine.review) || ''; nhCmW.qOpen = false; nhCmW.pick = null; }
+      nhRtRender();
+      const pop = on && document.querySelector('#nh-ratings .nh-rt-mypop');
+      if (pop) pop.focus({ preventScroll: true });
+    };
+    const btn = nhRtEl('button', 'nh-rt-meb');
+    btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', String(!!nhRt.editorOpen));
+    btn.title = mine ? (mine.review ? T.editReview : T.addReview) : T.rateHint;
+    btn.setAttribute('aria-label', T.yourLabel + ' ' + (mine ? nhRtStarText(mine.stars) : T.rateHint));
+    const lab = nhRtEl('span', 'nh-rt-melab', mine ? (P.rtRowYou || 'You') : (P.rfRate || 'Rate'));
+    const stars = nhRtStarsEl(mine ? mine.stars : 0);
+    const status = nhRtEl('span', 'nh-rt-status');
+    btn.append(lab, stars);
+    g.append(btn, status);
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(!nhRt.editorOpen); });
+    if (!mine) {
+      const word = lab.textContent;
+      nhRtPick(stars, 0, (v) => {
+        if (v !== null && !lab.style.minWidth) lab.style.minWidth = lab.offsetWidth + 'px'; // the number takes the word's place, nothing moves
+        nhTxt(lab, v === null ? word : nhRtStarText(v));
+        lab.classList.toggle('nh-rt-on', v !== null);
+      }, (v, e) => {
+        if (matchMedia('(hover: none)').matches || !e.detail) return;
+        e.stopPropagation();
+        status.textContent = '…';
+        nhRtSave(v, '', null, status);
+      });
+    }
+    if (nhRt.editorOpen) g.appendChild(nhRtMyPop(T, mine, toggle));
+    return g;
+  }
+
+  function nhRtMyPop(T, mine, toggle) {
+    const pop = nhRtEl('div', 'nh-rt-cm-pop nh-rt-mypop');
+    pop.tabIndex = -1;
+    pop.setAttribute('role', 'dialog');
+    const name = T.yourLabel.replace(/\s*[:：]\s*$/, '');
+    pop.setAttribute('aria-label', name);
+    pop.addEventListener('click', (e) => e.stopPropagation());
+    pop.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') toggle(false); }); // ABS's player shortcuts
+    const status = nhRtEl('span', 'nh-rt-status');
+    const row = nhRtEl('div', 'nh-rt-big');
+    const stars = nhRtStarsEl(mine ? mine.stars : 0, true);
+    const rest = mine ? nhRtStarText(mine.stars) : '';
+    const score = nhRtEl('b', 'nh-rt-score', rest);
+    nhRtPick(stars, mine ? mine.stars : 0, (v) => { nhTxt(score, v === null ? rest : nhRtStarText(v)); score.classList.toggle('nh-rt-score-preview', v !== null); }, (v) => {
+      status.textContent = '…';
+      nhRtSave(v, (mine && mine.review) || '', null, status);
+    });
+    row.append(stars, score);
+    pop.append(nhRtEl('div', 'nh-rt-cm-pt', name), row);
+    if (!mine) { pop.appendChild(status); return pop; }
+    const ta = nhRtEl('textarea');
+    ta.id = 'nh-rt-review';
+    ta.maxLength = 1500;
+    ta.placeholder = T.ph;
+    ta.setAttribute('aria-label', mine.review ? T.editReview : T.addReview);
+    ta.value = nhRt.draft || '';
+    ta.addEventListener('input', () => { nhRt.draft = ta.value; });
+    const act = nhRtEl('div', 'nh-rt-actions');
+    const save = nhRtEl('button', 'nh-rt-btn', T.save);
+    save.type = 'button';
+    save.addEventListener('click', () => { nhRt.closing = true; status.textContent = '…'; nhRtSave(mine.stars, ta.value.trim(), null, status); });
+    const del = nhRtEl('button', 'nh-rt-link', T.clear);
+    del.type = 'button';
+    del.addEventListener('click', () => { nhRt.closing = true; status.textContent = '…'; nhRtSave(0, '', null, status); });
+    act.append(save, status, del);
+    pop.append(ta, act);
+    return pop;
+  }
+
+  // Lines between two groups only where both stand in the same row, and an open window
+  // stays on the screen. Runs after a repaint and when the width changes.
+  function nhRtFit(section) {
+    if (!section.isConnected) return;
+    const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    const bar = section.querySelector('.nh-rt-bar');
+    if (!bar) return;
+    bar.querySelectorAll('.nh-rt-sep').forEach((s) => {
+      let n = s.nextElementSibling;
+      if (n && n.classList.contains('nh-rt-br')) n = n.nextElementSibling;
+      s.classList.toggle('nh-rt-off', !n || Math.abs(mid(n) - mid(s.previousElementSibling)) > 14);
+    });
+    const end = bar.lastElementChild, before = end.previousElementSibling;
+    end.classList.toggle('nh-rt-low', !!before && end.offsetHeight > 0 && Math.abs(mid(end) - mid(before)) > 14);
+    const pop = bar.querySelector('.nh-rt-cm-pop');
+    if (pop) {
+      pop.style.translate = '';
+      const r = pop.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 12);
+      const dx = over > 0 ? -over : r.left < 12 ? 12 - r.left : 0;
+      if (dx) pop.style.translate = Math.round(dx) + 'px 0';
+    }
+    if (!section._ro) {
+      let w = section.offsetWidth;
+      section._ro = new ResizeObserver(() => { if (section.offsetWidth !== w) { w = section.offsetWidth; nhRtFit(section); } });
+      section._ro.observe(section);
+    }
   }
 
   function nhRtRender() {
@@ -14313,6 +14495,9 @@
     if (!section) return;
     const T = nhRtT();
     const lang = nhRtLang();
+    // the small buttons at the end (note, bookmarks) are mine.js's: their box outlives a repaint
+    const end = section.querySelector('.nh-rt-end') || nhRtEl('span', 'nh-rt-end');
+    const typing = document.activeElement && document.activeElement.id === 'nh-rt-review' ? document.activeElement.selectionStart : -1;
     section.textContent = '';
 
     const ratings = nhRt.ratings || {};
@@ -14321,128 +14506,36 @@
       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const me = nhRtMe();
     const mine = me ? ratings[me.id] : null;
-
-    // --- Main row (Goodreads-style): big stars filled to the AVERAGE; hovering
-    // previews your own rating and clicking saves it. Big numeric score beside,
-    // then "N ratings · M reviews" which opens the reviews popup. ---
-    const main = document.createElement('div');
-    main.className = 'nh-rt-main';
-    const status = document.createElement('span');
-    status.className = 'nh-rt-status';
-
     const avg = entries.length ? entries.reduce((s, e) => s + e.stars, 0) / entries.length : 0;
     const nRev = entries.filter(e => e.review).length;
+    const countText = entries.length + ' ' + nhRtWord(entries.length, T.ratingWords) + (nRev ? ' · ' + nRev + ' ' + nhRtWord(nRev, T.reviewWords) : '');
 
-    const picker = nhRtStarsEl(avg, true);
-    const setFill = v => nhRtFillSet(picker, picker._fill, v);
-    // Always present, even before anyone has rated: it is the readout the hover
-    // preview writes into, and with quarter stars the number is the only way to
-    // tell 4.25 from 4.5 while dragging along the row.
-    const score = document.createElement('span');
-    score.className = 'nh-rt-score';
-    score.textContent = entries.length ? nhRtStarText(avg) : '';
-    const restoreScore = () => {
-      score.textContent = entries.length ? nhRtStarText(avg) : '';
-      score.classList.remove('nh-rt-score-preview');
+    // --- ONE row: this server | Goodreads | you ... note, bookmarks. Everything else
+    // (reviews, changing or removing your rating, fixing a Goodreads match) is one click away.
+    const bar = nhRtEl('div', 'nh-rt-bar');
+    const add = (el, cls) => {
+      if (!el) return;
+      if (bar.firstChild) { bar.appendChild(nhRtEl('span', 'nh-rt-sep' + (cls || ''))); if (cls) bar.appendChild(nhRtEl('span', 'nh-rt-br')); }
+      bar.appendChild(el);
     };
-    if (me) {
-      picker.title = T.rateHint;
-      const valFrom = e => {
-        const rect = picker.getBoundingClientRect();
-        const cx = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
-        // Rating precision is a setting (full / half / quarter stars); the step
-        // comes from enhancements.js, which is injected before this file.
-        const st = (window.__nhStarStep && window.__nhStarStep()) || 0.5;
-        const v = Math.ceil(((cx - rect.left) / rect.width) * (5 / st)) * st;
-        return Math.max(st, Math.min(5, v));
-      };
-      const preview = v => {
-        setFill(v);
-        score.textContent = nhRtStarText(v);
-        score.classList.add('nh-rt-score-preview');
-      };
-      picker.addEventListener('mousemove', e => preview(valFrom(e)));
-      picker.addEventListener('mouseleave', () => { setFill(avg); restoreScore(); });
-      picker.addEventListener('click', e => {
-        status.textContent = '…';
-        nhRtSave(valFrom(e), nhRt.editorOpen ? (nhRt.draft || '') : ((mine && mine.review) || ''), null, status);
-      });
-    }
-    main.appendChild(picker);
-    main.appendChild(score);
-
     if (entries.length) {
-      const counts = document.createElement('button');
-      counts.type = 'button';
-      counts.className = 'nh-rt-link';
-      counts.textContent = entries.length + ' ' + nhRtWord(entries.length, T.ratingWords) + (nRev ? ' · ' + nRev + ' ' + nhRtWord(nRev, T.reviewWords) : '');
-      counts.addEventListener('click', () => { nhRt.modalOpen = true; nhRtRender(); });
-      main.appendChild(counts);
+      const b = nhRtEl('button', 'nh-rt-g nh-rt-sum');
+      b.type = 'button';
+      b.title = countText;
+      const st = nhRtEl('span', 'nh-rt-one', '★');
+      requestAnimationFrame(() => nhRtStarNudge(st));
+      b.append(st, nhRtEl('b', 'nh-rt-score', nhRtOneDec(avg)), nhRtEl('span', 'nh-rt-count', entries.length + ' ' + nhRtWord(entries.length, T.ratingWords)));
+      b.addEventListener('click', () => { nhRt.modalOpen = true; nhRtRender(); });
+      add(b);
     }
-    if (!mine) main.appendChild(status);
-    section.appendChild(main);
-
-    // --- Community score line (#27) ---
-    try { nhRtCmLine(section, T, me); } catch (e) {}
-
-    // --- "Your rating:" line ---
-    if (me && mine) {
-      const yr = document.createElement('div');
-      yr.className = 'nh-rt-your';
-      const lab = document.createElement('span');
-      lab.className = 'nh-rt-your-label';
-      lab.textContent = T.yourLabel;
-      yr.appendChild(lab);
-      yr.appendChild(nhRtStarsEl(mine.stars));
-      const num = document.createElement('span');
-      num.className = 'nh-rt-avg';
-      num.textContent = nhRtStarText(mine.stars);
-      yr.appendChild(num);
-      const revBtn = document.createElement('button');
-      revBtn.type = 'button';
-      revBtn.className = 'nh-rt-link';
-      revBtn.textContent = mine.review ? T.editReview : T.addReview;
-      revBtn.addEventListener('click', () => {
-        nhRt.editorOpen = !nhRt.editorOpen;
-        if (nhRt.editorOpen && nhRt.draft === null) nhRt.draft = mine.review || '';
-        nhRtRender();
-      });
-      yr.appendChild(revBtn);
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'nh-rt-link';
-      clearBtn.textContent = T.clear;
-      clearBtn.addEventListener('click', () => { nhRt.editorOpen = false; nhRt.draft = null; nhRtSave(0, '', null, status); });
-      yr.appendChild(clearBtn);
-      yr.appendChild(status);
-      section.appendChild(yr);
-    }
-
-    // --- Collapsible review editor ---
-    if (me && nhRt.editorOpen) {
-      const ed = document.createElement('div');
-      ed.id = 'nh-rt-editor';
-      const ta = document.createElement('textarea');
-      ta.id = 'nh-rt-review';
-      ta.maxLength = 1500;
-      ta.placeholder = T.ph;
-      ta.value = nhRt.draft || '';
-      ta.addEventListener('input', () => { nhRt.draft = ta.value; });
-      ed.appendChild(ta);
-      const actions = document.createElement('div');
-      actions.className = 'nh-rt-actions';
-      const saveBtn = document.createElement('button');
-      saveBtn.type = 'button';
-      saveBtn.className = 'nh-rt-btn';
-      saveBtn.textContent = T.save;
-      saveBtn.addEventListener('click', () => {
-        nhRt.editorOpen = false;
-        nhRtSave((mine && mine.stars) || 5, ta.value, null, status);
-      });
-      actions.appendChild(saveBtn);
-      ed.appendChild(actions);
-      section.appendChild(ed);
-    }
+    // the series page uses this widget too, and has no Goodreads score
+    if (nhCmW.id === nhRt.itemId) try { add(nhCmW.chip(T, me)); } catch (e) {}
+    if (me && nhRt.ratings) add(nhRtMine(T, mine), ' nh-rt-sep-me');
+    bar.appendChild(end);
+    section.appendChild(bar);
+    nhRtFit(section);
+    const ta = typing >= 0 && section.querySelector('#nh-rt-review');
+    if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(typing, typing); }
 
     // --- Reviews popup (opened from the counts link; lives on <body> so it sits
     // above the appbar and player, which have their own stacking contexts) ---
@@ -14681,6 +14774,37 @@
       host.appendChild(line);
       return true;
     };
+    // the same line, small, for the row on the book page: logo, score, how many. A click opens the box.
+    W.chip = (T, me) => {
+      if (window.__nhCmEnabled && !window.__nhCmEnabled()) return null;
+      const e = W.entry, has = !!(e && typeof e.r === 'number');
+      const admin = !!(me && me.admin) && !(window.__nhCmOff && window.__nhCmOff());
+      const st = has ? null : W.state;
+      if (!has && !admin && !st) return null;
+      if (st === 'gone' && !admin) return null;
+      const g = nhRtEl('span', 'nh-rt-g nh-rt-gr'), b = nhRtEl(has || admin ? 'button' : 'span', 'nh-rt-grb');
+      const logo = nhRtEl('span', 'nh-bs-logo');
+      logo.style.setProperty('--nh-bs-logo', 'url("/_nh/booksites/goodreads.png")');
+      b.appendChild(logo);
+      if (has) {
+        b.append(nhRtEl('b', 'nh-rt-score', nhRtOneDec(e.r)), nhRtEl('span', 'nh-rt-count', nhCmFmtN(e.n)));
+        b.title = 'Goodreads: ' + (e.title || '');
+        b.setAttribute('aria-label', 'Goodreads ' + nhRtStarText(e.r) + ', ' + nhCmFmtN(e.n) + ' ' + nhRtWord(e.n, T.ratingWords));
+      } else {
+        const long = st === 'looking' ? (P().cmLooking || 'Looking on Goodreads…') : st === 'miss' ? (P().cmNoMatchYet || 'No Goodreads match found') : st === 'gone' ? (P().cmNotGr || 'Not on Goodreads') : st ? (P().cmGrErr || 'Goodreads not reachable, will try again') : (P().cmFind || 'Find a community rating…');
+        b.appendChild(nhRtEl('span', 'nh-rt-cm-state nh-rt-cm-' + (st || 'none'), st === 'looking' ? '…' : st === 'miss' ? (P().cmNone || 'No match') : st ? long : '?'));
+        b.title = long;
+        b.setAttribute('aria-label', long);
+      }
+      g.appendChild(b);
+      if (has || admin) {
+        b.type = 'button';
+        b.setAttribute('aria-expanded', String(!!W.qOpen));
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); W.qOpen = !W.qOpen; if (!W.qOpen) W.pick = null; else nhRt.editorOpen = false; render(); });
+        if (W.qOpen) g.appendChild(W.pop(T, e, has, admin));
+      }
+      return g;
+    };
     W.pop = (T, e, has, admin) => {
       const pop = document.createElement('div');
       pop.className = 'nh-rt-cm-pop';
@@ -14689,7 +14813,7 @@
       if (W.pick) { pop.appendChild(W.picker(T)); return pop; }
       if (has) {
         const t = document.createElement('div'); t.className = 'nh-rt-cm-pt'; t.textContent = (e.title || '') + (e.by ? ' · ' + e.by : ''); pop.appendChild(t);
-        const n = document.createElement('div'); n.className = 'nh-rt-cm-pn'; n.textContent = nhRtStarText(e.r) + ' · ' + nhCmFmtN(e.n) + ' ' + nhRtWord(e.n, T.ratingWords); pop.appendChild(n);
+        const n = document.createElement('div'); n.className = 'nh-rt-cm-pn'; n.textContent = nhRtOneDec(e.r) + ' · ' + nhCmFmtN(e.n) + ' ' + nhRtWord(e.n, T.ratingWords); pop.appendChild(n);
         const a = document.createElement('a'); a.className = 'nh-rt-cm-src'; a.href = e.url || '#'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (P().cmOpen || 'Open on Goodreads') + ' ↗'; pop.appendChild(a);
       } else {
         const t = document.createElement('div'); t.className = 'nh-rt-cm-pn';
@@ -14816,9 +14940,17 @@
     return W;
   }
   // The book page's widget, painted by nhRtRender.
-  const nhCmW = nhCmWidget(() => nhRtRender());
+  // News from Goodreads swaps only its own part of the row: redrawing all of it could
+  // swallow a click on the stars that falls into the same moment.
+  const nhCmW = nhCmWidget(() => {
+    const s = document.getElementById('nh-ratings');
+    const old = s && s.querySelector('.nh-rt-gr');
+    const now = old && nhCmW.id === nhRt.itemId && !!s.querySelector('.nh-rt-mypop') === !!nhRt.editorOpen ? nhCmW.chip(nhRtT(), nhRtMe()) : null;
+    if (!now) { nhRtRender(); return; }
+    old.replaceWith(now);
+    nhRtFit(s);
+  });
   function nhRtCmFetch(itemId) { nhCmW.setItem(itemId); }
-  function nhRtCmLine(section, T, me) { nhCmW.line(section, T, me); }
   // The Edit details window's widget: enhancements.js finds the open window
   // and hands over a host element plus the item it currently shows.
   const nhCmEm = { w: null, host: null, panel: null };
@@ -14830,9 +14962,11 @@
     nhCmEm.w.setItem(itemId);
     if (changed || !host.childElementCount) nhCmEm.paint();
   };
-  // Click anywhere else, or Escape, closes an open popover.
-  document.addEventListener('click', () => { nhCmW.close(); if (nhCmEm.w) nhCmEm.w.close(); });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { nhCmW.close(); if (nhCmEm.w) nhCmEm.w.close(); } });
+  window.addEventListener('nh3-rate-fit', () => { const s = document.getElementById('nh-ratings'); if (s) nhRtFit(s); });
+  // Click anywhere else, or Escape, closes an open popover (a review being written is kept until the next book).
+  const nhRtMyClose = () => { if (nhRt.editorOpen) { nhRt.editorOpen = false; nhRtRender(); } };
+  document.addEventListener('click', () => { nhRtMyClose(); nhCmW.close(); if (nhCmEm.w) nhCmEm.w.close(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { nhRtMyClose(); nhCmW.close(); if (nhCmEm.w) nhCmEm.w.close(); } });
 
   // Series-page mount API: enhancements.js calls this every tick from the series
   // header with key "series:<seriesId>". It reuses the SAME widget state, renderer
@@ -15017,12 +15151,54 @@
     g.type = 'button';
     g.id = 'nh-gear-btn';
     g.className = 'btn btn-borderless w-10 text-xl';
-    g.title = panelT().gearLabel;
     g.setAttribute('aria-label', panelT().gearLabel);
     g.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;"><rect x="2" y="3" width="10" height="14" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="7" y="7" width="10" height="14" rx="2" stroke="currentColor" stroke-width="1.8" fill="rgba(255,255,255,0.15)"/><circle cx="12" cy="14" r="2" fill="currentColor"/></svg>';
     g.addEventListener('click', (e) => { e.preventDefault(); openSettingsModal(); });
+    nh3Tip(g);
     bar.insertBefore(g, bar.firstChild);
   }
+  // The name of a top bar button on hover, drawn like ABS's own label on Settings (their
+  // Tooltip.tsx: same classes, 8px under the button, there at once, gone on a click).
+  // One label for all of them; it reads the button's aria-label.
+  let nh3TipFor = null;
+  function nh3TipHide() {
+    nh3TipFor = null;
+    const t = document.getElementById('nh3-tip');
+    if (t) { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }
+  }
+  function nh3TipShow(b) {
+    const say = b.getAttribute('aria-label');
+    if (!say) return;
+    let t = document.getElementById('nh3-tip');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'nh3-tip';
+      t.setAttribute('role', 'tooltip');
+      t.setAttribute('aria-hidden', 'true');
+      t.className = 'inline-block whitespace-normal wrap-break-word text-center rounded-sm bg-primary text-foreground text-xs px-2 py-1 shadow-lg z-1000 transition-opacity duration-300 opacity-0 pointer-events-none';
+      t.innerHTML = '<span></span><div class="bg-primary absolute h-2 w-2 rotate-45" style="top:-4px"></div>';
+      document.body.appendChild(t);
+    }
+    nh3TipFor = b;
+    t.firstChild.textContent = say;
+    const r = b.getBoundingClientRect(), w = t.offsetWidth, mid = r.left + r.width / 2;
+    const x = Math.round(Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, mid - w / 2)));
+    t.style.transform = 'translate(' + x + 'px,' + Math.round(r.bottom + 8) + 'px)';
+    t.lastChild.style.left = (mid - x - 4) + 'px';
+    t.classList.remove('opacity-0'); t.classList.add('opacity-100');
+  }
+  function nh3Tip(b) {
+    if (!b || b.__nhTip) return;
+    b.__nhTip = 1;
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') nh3TipShow(b); });
+    b.addEventListener('pointerleave', nh3TipHide);
+    b.addEventListener('pointerdown', nh3TipHide);
+    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) nh3TipShow(b); });
+    b.addEventListener('blur', nh3TipHide);
+    b.addEventListener('click', nh3TipHide);
+  }
+  NH3.tip = nh3Tip;
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nh3TipFor) nh3TipHide(); });
   // Your Stats, one click away in the top bar (ABS 3 only has it in the account menu).
   // On phones the bar is full, so it stays in that menu.
   function nh3StatsButton() {
@@ -15040,7 +15216,8 @@
       bar.insertBefore(a, m ? m.nextSibling : bar.firstChild);
     }
     const say = window.$nuxt.$strings.HeaderYourStats || 'Your Stats';
-    if (a.title !== say) { a.title = say; a.setAttribute('aria-label', say); }
+    if (a.getAttribute('aria-label') !== say) a.setAttribute('aria-label', say);
+    nh3Tip(a);
     a.classList.toggle('nh-on', NH3.route().name === 'account-stats');
   }
 
@@ -15055,6 +15232,26 @@
     history.replaceState(history.state, '', location.pathname + location.search);
   }
   window.addEventListener('popstate', () => { nh3PanelLeft = false; });
+  function nh3PanelOpen(e) {
+    e.preventDefault();
+    nh3PanelLeft = false;
+    // nh3P = opened from the menu, so there is a page to go back to
+    if (location.hash !== NH3_PANEL_HASH) history.pushState(Object.assign({}, history.state, { nh3P: 1 }), '', location.pathname + NH3_PANEL_HASH);
+    NH3.schedule();
+  }
+  // Phones: ABS shows Settings as a page of big rows (its side menu is there too, but hidden)
+  function nh3SettingsRow() {
+    if (document.getElementById('nh3-set-row')) return;
+    const first = document.querySelector('.page-bg-gradient nav > a[href*="/settings/"]');
+    if (!first) return;
+    const a = document.createElement('a');
+    a.id = 'nh3-set-row';
+    a.href = location.pathname + NH3_PANEL_HASH;
+    a.className = first.className;
+    a.innerHTML = '<div class="flex items-center justify-between"><span>NanoHive Theme</span><span class="material-symbols text-xl" aria-hidden="true">arrow_forward</span></div>';
+    a.addEventListener('click', nh3PanelOpen);
+    first.parentNode.insertBefore(a, first);
+  }
   function nh3SettingsNav() {
     const r = NH3.route();
     if (nh3PanelLeft && r.name === 'settings' && location.hash === NH3_PANEL_HASH) nh3DropPanelHash();
@@ -15062,7 +15259,8 @@
     const want = r.name === 'settings' && location.hash === NH3_PANEL_HASH;
     nh3Cls(document.documentElement, 'toggle', 'nh3-on-panel', want);
     if (r.name !== 'settings') { if (page) page.remove(); return; }
-    const navLink = document.querySelector('nav a[href*="/settings/"]');
+    nh3SettingsRow();
+    const navLink = document.querySelector('nav a[href*="/settings/"]:not(#nh3-set-row)');
     const nav = navLink && navLink.closest('nav');
     if (nav && !nav.querySelector('#nh3-set-nav')) {
       const a = document.createElement('a');
@@ -15070,12 +15268,7 @@
       a.href = location.pathname + NH3_PANEL_HASH;
       a.className = navLink.className.replace(/\bbg-nav-item-selected\b/, '');
       a.textContent = 'NanoHive Theme'; // a name, the same in every language (and in the ABS 2 theme)
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        nh3PanelLeft = false;
-        if (location.hash !== NH3_PANEL_HASH) history.pushState(history.state, '', location.pathname + NH3_PANEL_HASH);
-        NH3.schedule();
-      });
+      a.addEventListener('click', nh3PanelOpen);
       nav.insertBefore(a, nav.firstChild);
     }
     const mine = document.getElementById('nh3-set-nav');
@@ -15097,7 +15290,7 @@
   // A click on one of ABS's own settings links leaves our page.
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('nav a[href*="/settings"]');
-    if (!a || a.id === 'nh3-set-nav' || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!a || a.id === 'nh3-set-nav' || a.id === 'nh3-set-row' || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
     nh3PanelLeft = true;
     if (location.hash === NH3_PANEL_HASH) {
       nh3DropPanelHash();
@@ -15107,6 +15300,16 @@
     }
   }, true);
   window.addEventListener('hashchange', () => NH3.schedule());
+  // Phones: the arrow at the top goes back to the list of settings, not out of them.
+  document.addEventListener('click', (e) => {
+    if (location.hash !== NH3_PANEL_HASH || !/\/settings\/?$/.test(location.pathname) || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const a = e.target.closest && e.target.closest('header a');
+    if (!a || !/arrow_back/.test(a.textContent)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (history.state && history.state.nh3P) { history.back(); return; }
+    nh3DropPanelHash();
+    NH3.schedule();
+  }, true);
 
   (function settingsCss() {
     const st = document.createElement('style');
@@ -15117,11 +15320,26 @@
       // the page you are on, clearly marked in every palette
       'nav a:is(#nh3-set-nav.nh3-set-on, .bg-nav-item-selected[href*="/settings"]){background:rgba(var(--nh-amber-rgb),0.2) !important;box-shadow:inset 3px 0 0 var(--nh-amber);color:var(--tc-foreground) !important;font-weight:600;}',
       '#nh3-panel-page{padding:24px 8px 40px;}',
-      '#nh-gear-btn,#nh3-stats-btn{color:var(--tc-foreground);}',
-      '#nh3-stats-btn{display:inline-flex;align-items:center;justify-content:center;}#nh3-stats-btn:is(:hover,.nh-on){color:var(--nh-amber-text);}@media (max-width:767.98px){#nh3-stats-btn{display:none;}}',
-      '#nh-gear-btn:hover{color:var(--nh-amber);}',
+      '#nh3-stats-btn{display:inline-flex;align-items:center;justify-content:center;}@media (max-width:767.98px){#nh3-stats-btn{display:none;}}',
       // book page: ABS 2 tucked the stars up under a taller action row; here they get their own line
       '.page-bg-gradient #nh-ratings{margin:18px 0 8px;}',
+      // the ratings row: this server | Goodreads | you ... note and bookmarks
+      '.nh-rt-bar{display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;min-height:36px;max-width:712px;font-family:var(--nh-sans,system-ui);font-size:.95rem;line-height:1.2;color:var(--nh-text-2);}',
+      '.nh-rt-bar button{font-family:inherit;}.nh-rt-g{position:relative;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}',
+      '.nh-rt-g :is(.nh-rt-grb,.nh-rt-meb){display:inline-flex;align-items:center;gap:8px;min-height:32px;color:inherit;}.nh-rt-bar button.nh-rt-sum{min-height:32px;color:inherit;}',
+      '.nh-rt-bar .nh-rt-score{display:inline;min-width:0;font:600 1.12rem/1 var(--nh-serif),serif;color:var(--nh-text-1);font-variant-numeric:tabular-nums;}.nh-rt-bar .nh-rt-sum .nh-rt-score{font-size:1.45rem;}',
+      '.nh-rt-one{color:var(--nh-amber);font-size:1.45rem;line-height:1;}.nh-rt-count{color:var(--nh-muted);font-size:.92rem;}.nh-rt-sum .nh-rt-count{text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(128,120,108,.55);}',
+      '.nh-rt-gr .nh-bs-logo{position:static;transform:none;margin:0;flex:none;width:15px;height:15px;opacity:.85;}.nh-rt-melab{color:var(--nh-muted);font-size:.92rem;font-variant-numeric:tabular-nums;}.nh-rt-melab.nh-rt-on{color:var(--nh-amber-text,var(--nh-amber));}',
+      '.nh-rt-me .nh-rt-meb .nh-rt-stars{font-size:1.18rem;letter-spacing:1.5px;}',
+      '@media (hover:hover){.nh-rt-bar :is(.nh-rt-sum,.nh-rt-grb[type],.nh-rt-meb):hover :is(.nh-rt-count,.nh-rt-melab:not(.nh-rt-on)){color:var(--nh-text-1);}}',
+      '.nh-rt-bar :is(.nh-rt-sum,.nh-rt-grb,.nh-rt-meb):focus-visible{outline:2px solid var(--nh-amber);outline-offset:4px;border-radius:6px;}',
+      '.nh-rt-sep{width:1px;height:18px;background:var(--nh-text-1);opacity:.2;}.nh-rt-sep.nh-rt-off{visibility:hidden;}.nh-rt-br{display:none;}',
+      '.nh-rt-end{display:flex;gap:8px;margin-inline-start:auto;}.nh-rt-end.nh-rt-low{margin-inline-start:0;}.nh-rt-end:empty{display:none;}',
+      '.nh-rt-g > .nh-rt-cm-pop{white-space:normal;top:calc(100% + 10px);font-family:var(--nh-sans,system-ui);}.nh-rt-gr > .nh-rt-cm-pop{width:max-content;max-width:min(620px,92vw);}',
+      '.nh-rt-mypop{width:380px;padding:16px 18px 14px;gap:10px;outline:none;}.nh-rt-mypop > :is(textarea,.nh-rt-actions){width:100%;}.nh-rt-mypop .nh-rt-actions{margin-top:0;}.nh-rt-mypop .nh-rt-actions .nh-rt-link{margin-inline-start:auto;}',
+      '.nh-rt-big{display:flex;align-items:center;gap:14px;}.nh-rt-mypop #nh-rt-picker{font-size:2.1rem;letter-spacing:3px;}.nh-rt-mypop .nh-rt-big .nh-rt-score{font-size:1.45rem;}.nh-rt-mypop #nh-rt-review{min-height:84px;}',
+      '@media (max-width:767.98px){.page-bg-gradient .nh-rt-bar{justify-content:center;gap:5px 16px;max-width:none;}.nh-rt-br{display:block;flex:0 0 100%;height:0;}.nh-rt-sep-me{display:none;}.nh-rt-end,.nh-rt-end.nh-rt-low{margin:0;}',
+      '.nh-rt-bar .nh-rt-g{position:static;}.nh-rt-g > .nh-rt-cm-pop,.nh-rt-gr > .nh-rt-cm-pop{left:0;right:0;width:auto;min-width:0;max-width:none;}}',
       // book-site links: the same 36px square as ABS 3's Edit / Mark as finished buttons
       '.page-bg-gradient a.nh-bs-btn{width:2.25rem !important;height:2.25rem !important;min-width:2.25rem !important;border-radius:var(--radius-md,8px);border-color:var(--tc-border,rgba(255,255,255,0.15));}',
       '.page-bg-gradient a.nh-bs-btn .nh-bs-logo{width:18px;height:18px;}',
@@ -15133,13 +15351,13 @@
       // Your Stats: our block is a column under ABS's own stats (the ABS 2 grid sized #nh-ys as a flex row item)
       '.page-bg-gradient #nh-stats-grid{flex-direction:column !important;align-items:stretch !important;margin-top:8px;}',
       '.page-bg-gradient #nh-stats-grid > *{flex:none !important;}',
-      'header.box-shadow-appbar button[aria-label="Account Menu"]{position:relative;overflow:visible;}',
+      'header.box-shadow-appbar > div.ms-auto > div:last-child > button{position:relative;overflow:visible;}',
       // series page: our header column beside ABS's grid (no floating toolbar to clear on ABS 3)
       '.page-bg-gradient #nh-series-header{padding:28px 16px 32px 34px !important;}',
       '.page-bg-gradient .nh-series-cols > :not(#nh-series-header){flex:1 1 auto;min-width:0;}',
       '@media (max-width:1023.98px){.page-bg-gradient #nh-series-header{padding:20px 18px 6px !important;}.page-bg-gradient .nh-series-cols > :not(#nh-series-header){height:auto !important;}.page-bg-gradient .nh-series-cols > :not(#nh-series-header) > .overflow-y-auto{height:auto !important;overflow:visible !important;}}',
       // series cards: v2's deck and badges come from pages.js + styles.js
-      'header.box-shadow-appbar button[aria-label="Account Menu"] .nh-acc-av{margin:0;width:24px;height:24px;font-size:12px;}',
+      'header.box-shadow-appbar > div.ms-auto > div:last-child > button .nh-acc-av{margin:0;width:24px;height:24px;font-size:12px;}',
       '.nh3-sh-tool{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:6px;background:var(--nh-ctl-bg,rgba(255,255,255,0.06));color:var(--nh-muted,#b8ad9c);border:0;cursor:pointer;vertical-align:middle;}',
       '.nh3-sh-tool:hover{color:var(--nh-amber,#e0c27a);background:var(--nh-ctl-hi,rgba(255,255,255,0.1));}',
       '.nh3-sh-tool .material-symbols{font-size:16px;letter-spacing:0;text-transform:none;}',
@@ -15150,8 +15368,8 @@
       '#nh3-lf-grid{padding:2rem clamp(12px,3vw,40px) 6rem;}',
       '#nh3-lf-grid .nh3-lf-cards{display:grid;grid-template-columns:repeat(auto-fill,var(--nh3-lf-cw,152px));justify-content:center;gap:1.75rem 1.5rem;}',
       '.nh3-lf-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12%;text-align:center;background:linear-gradient(160deg,var(--nh-raised),var(--nh-canvas));font-family:var(--nh-serif);font-size:1.05em;line-height:1.25;color:var(--nh-text-2);}',
-      '.nh3-lf-card{display:block;position:relative;min-width:0;color:inherit;text-decoration:none;}',
-      '.nh3-lf-cover{position:relative;aspect-ratio:1/1;border-radius:4px;overflow:hidden;background:var(--nh-raised);}',
+      '.nh3-lf-card{display:block;position:relative;font-size:var(--nh3-lf-fs,1rem);min-width:0;color:inherit;text-decoration:none;}',
+      '.nh3-lf-cover{position:relative;aspect-ratio:1/1;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,0.40);overflow:hidden;background:var(--nh-raised);}',
       'html.nh-covers-std .nh3-lf-cover{aspect-ratio:1/1.6;}',
       '.nh3-lf-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}',
       '.nh3-lf-prog{position:absolute;left:0;bottom:0;height:4px;background:var(--nh-amber);z-index:2;}',
@@ -15160,8 +15378,8 @@
       '.nh3-lf-card:hover .nh3-lf-play,.nh3-lf-play:focus-visible{opacity:1;}',
       '.nh3-lf-play:hover{transform:scale(1.08);background:var(--nh-amber);color:var(--nh-amber-ink);}',
       '.nh3-lf-cap{position:relative;}',
-      '.nh3-lf-t{margin:0;font-size:0.95em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tc-foreground);}',
-      '.nh3-lf-a{margin:2px 0 0;font-size:0.85em;color:var(--tc-foreground-muted);}',
+      '.nh3-lf-t{margin:0;font-size:0.9em;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--nh-serif);font-weight:500;color:var(--nh-text-2);}',
+      '.nh3-lf-a{margin:2px 0 0;font-size:0.8em;color:var(--nh-muted-2);}',
       '.nh3-lf-sentinel{height:1px;}',
       // where the filter pill lives (ABS's dropdown wrappers are hidden by .nh-ff-nat)
       '.box-shadow-toolbar #nh-ff-btn{height:2.25rem;}',
@@ -15286,7 +15504,10 @@
     } else {
       const right = row.querySelector(':scope > div.flex-1');
       const desc = right && (right.querySelector(':scope > div.mt-6:has(> .default-style)') || right.querySelector(':scope > div.mt-6.flex.flex-col.gap-4'));
-      if (desc && box.nextElementSibling !== desc) desc.before(box);
+      // the dates and the report link hang between it and the description: that still counts as in place
+      let next = box.nextElementSibling;
+      while (next && (next.id === 'nh-bd-dates' || next.id === 'nh-rp-link')) next = next.nextElementSibling;
+      if (desc && (!box.isConnected || next !== desc)) desc.before(box);
     }
   }
   // v2 section 2: an 800px cover over ABS's 400px one. ABS's stays underneath, so
@@ -15467,11 +15688,12 @@
   // Cost: one batch lookup, then one request per series (12 at most, 3 at a time), and the answer
   // is kept until your progress changes.
   const nh3Un = { key: '', busy: false, list: null, failAt: 0 };
+  const nh3Dnf = (id) => !!(NH3.mine && NH3.mine.dnf(id));
   function nh3UnSig(libId) {
     const mp = (NH3.user && NH3.user.mediaProgress) || [];
     const rows = mp.filter((x) => x && x.libraryItemId && !x.episodeId && (x.isFinished || (x.progress || 0) > 0 || (x.ebookProgress || 0) > 0))
       .sort((a, b) => (b.lastUpdate || 0) - (a.lastUpdate || 0)).slice(0, 60);
-    return { rows: rows, key: libId + '|' + rows.map((x) => x.libraryItemId + (x.isFinished ? 'f' : 'p')).sort().join(',') };
+    return { rows: rows, key: libId + '|' + rows.map((x) => x.libraryItemId + (x.isFinished ? 'f' : nh3Dnf(x.libraryItemId) ? 'd' : 'p')).sort().join(',') };
   }
   const nh3SeqNum = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? null : n; };
   async function nh3UnLoad(libId, rows) {
@@ -15502,11 +15724,11 @@
           return { b, seq, n: nh3SeqNum(seq) };
         }).filter((q) => q.n !== null).sort((a, b) => a.n - b.n);
         let far = -1;
-        books.forEach((q, i) => { const p = state[q.b.id]; if (p && (p.isFinished || (p.progress || 0) > 0 || (p.ebookProgress || 0) > 0)) far = i; });
+        books.forEach((q, i) => { const p = state[q.b.id]; if (p && (p.isFinished || (p.progress || 0) > 0 || (p.ebookProgress || 0) > 0) && !nh3Dnf(q.b.id)) far = i; });
         if (far < 0) continue;
         // a second edition of the same number is not the next book
         const next = books.slice(far + 1).find((q) => q.n > books[far].n && !(state[q.b.id] && state[q.b.id].isFinished));
-        if (!next) continue;
+        if (!next || nh3Dnf(next.b.id)) continue;
         out.push({ i: job.i, id: next.b.id, title: (next.b.media.metadata || {}).title || '', series: se.name, seq: String(next.seq), dur: next.b.media.duration || 0, cover: !!next.b.media.coverPath });
       }
     };
@@ -15518,6 +15740,18 @@
   function nh3Dur(sec) {
     const m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60);
     return h ? nh3UnitFmt(h, 'hour') + (m % 60 && h < 20 ? ' ' + nh3UnitFmt(m % 60, 'minute') : '') : nh3UnitFmt(m, 'minute');
+  }
+  // The row it belongs under: ABS's Continue Series, else the carousel, else the row the carousel is
+  // about to take (it can be built after this one, and Up next then stood above the welcome line).
+  function nh3UnAfter(host) {
+    const rows = nhShelfRows(), is = (id) => rows.find((r) => nhShelfId(r) === id);
+    let at = is('continue-series') || document.getElementById('nh-hero-container') || is('continue-listening');
+    while (at && at.parentElement !== host) at = at.parentElement;
+    return at || null;
+  }
+  function nh3UnPlace(row) {
+    const at = row.parentElement && nh3UnAfter(row.parentElement);
+    if (at && at !== row && (row.compareDocumentPosition(at) & 4)) at.after(row);
   }
   function nh3UpNext() {
     const old = document.getElementById('nh-up-next-row');
@@ -15545,7 +15779,7 @@
     if (!list.length) { if (old) old.remove(); return; }
     const T = panelT();
     const mark = nh3Un.key + '|' + NH3.lang();
-    if (old && old.dataset.sig === mark && old.isConnected) return;
+    if (old && old.dataset.sig === mark && old.isConnected) { nh3UnPlace(old); return; }
     const row = old || document.createElement('div');
     row.id = 'nh-up-next-row';
     row.dataset.sig = mark;
@@ -15570,12 +15804,9 @@
     if (!row.parentNode) {
       const host = nhHomeRowHost();
       if (!host) return;
-      const cs = nhShelfRows().find((r) => nhShelfId(r) === 'continue-series');
-      const hero = document.getElementById('nh-hero-container');
-      let at = cs || (hero && hero.parentElement !== host ? hero.parentElement : hero);
-      while (at && at.parentElement !== host) at = at.parentElement;
+      const at = nh3UnAfter(host);
       if (at) at.after(row); else host.insertBefore(row, host.firstChild);
-    }
+    } else nh3UnPlace(row);
     const sib = nhShelfRows().find((r) => getComputedStyle(r).display !== 'none') || nhShelfRows()[0];
     const pad = nhShelfIndent(sib);
     if (pad) { row.style.paddingLeft = pad.left; row.style.paddingRight = pad.right; }
@@ -15687,7 +15918,8 @@
       const f = nh3FinOf(id);
       if (f === null) return s;
       s.innerHTML = NH3.icon('check_circle') + '<b></b>';
-      s.title = s.querySelector('b').textContent = panelT().fnYear.replace('{0}', new Date().getFullYear()) + ': ' + f;
+      s.classList.add('nh-sb-fin'); const w = panelT().fnYear.replace('{0}', new Date().getFullYear()) + ':'; s.title = w + ' ' + f;
+      s.querySelector('b').innerHTML = '<span></span><span></span>'; s.querySelector('b span').textContent = w; s.querySelector('b').lastChild.textContent = f; // the words may shorten, the number never does
       return s;
     }
     s.innerHTML = (x.n >= x.g ? NH3.icon('military_tech') : nh3Ring(x.n, x.g, 18)) + '<b></b>';
@@ -15813,6 +16045,7 @@
       // ABS greys out the arrow that cannot move; no disc behind it
       '.mt-6e.bleed-mx > div:first-child button:disabled{background:transparent !important;}',
       '.nh-sb-goal{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:20px;font:600 .8rem/1 var(--nh-sans,system-ui);color:var(--nh-text-2);white-space:nowrap;}',
+      '.nh-sb-podium{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);}.nh-sb-card,.nh-sb-pod{container:nhsbc/inline-size;}.nh-sb-fin b{display:flex;gap:.3em;min-width:0;}.nh-sb-fin b span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0;}.nh-sb-fin b span:last-child{flex:none;}@container nhsbc (max-width:190px){.nh-sb-fin b span:first-child{display:none;}}',
       '.nh-sb-goal{max-width:100%;min-width:0;}.nh-sb-goal b{font-weight:600;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}.nh-ug-fin > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}',
       '.nh-sb-goal-done b,.nh-sb-goal-done .material-symbols,#nh-goal.nh-goal-done > .material-symbols{color:var(--nh-amber-text,var(--nh-amber));}',
       '.nh-sb-goal .material-symbols{font-size:18px;line-height:1;}',
@@ -15954,7 +16187,10 @@
     if (!document.documentElement.classList.contains('nh3-lf-on')) {
       const nat = host.querySelector('.box-shadow-book');
       const w = nat && nat.getBoundingClientRect().width;
-      if (w > 40) document.documentElement.style.setProperty('--nh3-lf-cw', Math.round(w) + 'px');
+      if (w > 40) {
+        document.documentElement.style.setProperty('--nh3-lf-cw', Math.round(w) + 'px');
+        document.documentElement.style.setProperty('--nh3-lf-fs', getComputedStyle(nat).fontSize); // words the size of ABS's
+      }
     }
     nh3Cls(document.documentElement, 'add', 'nh3-lf-on');
     let g = document.getElementById('nh3-lf-grid');
@@ -17462,7 +17698,7 @@
         const img = document.createElement('img');
         img.loading = 'lazy';
         img.alt = btitle;
-        img.src = getBaseNH() + '/api/items/' + b.id + '/cover?width=300';
+        img.src = getBaseNH() + '/api/items/' + b.id + '/cover?width=' + (nh3ZoomBig() ? 600 : 300);
         img.addEventListener('error', () => {
           img.remove();
           const ph = document.createElement('div'); ph.className = 'nh-col-ph'; ph.textContent = btitle; cover.appendChild(ph);
@@ -17748,7 +17984,7 @@
 
   // Your photo on the account button, in place of ABS's person icon
   function nh3AccountPhoto() {
-    const btns = document.querySelectorAll('header.box-shadow-appbar button[aria-label="Account Menu"]');
+    const btns = document.querySelectorAll('header.box-shadow-appbar > div.ms-auto > div:last-child > button');
     const off = nhSettings.accountPhoto === false;
     const uid = NH3.user && NH3.user.id;
     if (uid && !off) nhScFetch(); // the avatars map
@@ -17782,7 +18018,7 @@
 
   // The account menu button in ABS 3's top bar (the wide one, or the round one on phones)
   function nh3AccountBtn() {
-    const bs = document.querySelectorAll('header.box-shadow-appbar button[aria-label="Account Menu"]');
+    const bs = document.querySelectorAll('header.box-shadow-appbar > div.ms-auto > div:last-child > button');
     for (const b of bs) if (b.offsetParent) return b;
     return bs[0] || null;
   }
@@ -17809,8 +18045,27 @@
     const before = Array.prototype.find.call(col.children, (c) => c.contains(heat));
     return before ? { host: col, before: before } : null;
   }
+  // How many times bigger the year heatmap can be drawn to fill its panel (the rules are in
+  // pages.js, HEAT). Only the width counts, so our own change of its height cannot loop.
+  let nh3HeatRo = null, nh3HeatOn = null;
+  function nh3Heat() {
+    const cell = document.querySelector('.page-bg-gradient .listening-heatmap-cell');
+    const panel = cell && cell.closest('.bg-heatmap-bg'), box = panel && panel.parentElement;
+    const w = cell ? parseFloat(cell.parentElement.style.width) : 0;
+    if (!box || !w) return;
+    if (nh3HeatOn !== panel && window.ResizeObserver) {
+      if (nh3HeatRo) nh3HeatRo.disconnect();
+      nh3HeatOn = panel;
+      nh3HeatRo = new ResizeObserver(() => nh3Heat());
+      nh3HeatRo.observe(panel);
+    }
+    // panel = 10px, 36px for the days, the drawing without its last gap, the same 14px as above, 10px
+    const k = Math.max(0.6, (panel.clientWidth - 20 - 36 - 4) / (w - 2)).toFixed(3);
+    if (box.style.getPropertyValue('--nh3-hk') !== k) box.style.setProperty('--nh3-hk', k);
+  }
   function nh3Stats() {
     if (NH3.route().name !== 'account-stats') return;
+    nh3Heat();
     nhYourStatsExtras();
     nhStatsScoreboard();
     nhWeekChart();
@@ -17960,8 +18215,12 @@
     const px = p && p.offsetParent !== null ? parseInt(p.textContent, 10) : 0;
     const z = String(px >= 60 && px <= 220 ? Math.round(px / 120 * 1000) / 1000 : 1);
     const st = document.documentElement.style;
-    if (st.getPropertyValue('--nh3-zoom') !== z) st.setProperty('--nh3-zoom', z);
+    if (st.getPropertyValue('--nh3-zoom') === z) return;
+    st.setProperty('--nh3-zoom', z);
+    // big covers need the sharper picture
+    if (nh3ZoomBig()) document.querySelectorAll('#nh-col-grid img[src*="width=300"]').forEach((i) => { i.src = i.src.replace('width=300', 'width=600'); });
   }
+  function nh3ZoomBig() { return (parseFloat(document.documentElement.style.getPropertyValue('--nh3-zoom')) || 1) > 1.2; }
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('div.fixed.z-60 [role="group"] button')) { requestAnimationFrame(nh3Zoom); setTimeout(nh3Zoom, 60); }
   });

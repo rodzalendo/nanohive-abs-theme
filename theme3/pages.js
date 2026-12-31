@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Page look  v0.8.4  (injected build) */
+/* NanoHive ABS 3 - Page look  v0.9.6  (injected build) */
 
 /* The look NanoHive 2 gives ABS's OWN pages, rebuilt on ABS 3's markup. Runs in <head>
    right after core.js, so the layout is there before the first paint.
@@ -28,6 +28,8 @@
   var SECT = RIGHT + ' > div.mt-6.flex.flex-col.gap-4 > div.w-full';
   var HEAD = SECT + ' > div[id$="-header"]';
   var TABLE = SECT + ' div[role="region"] table';
+  // the icon buttons of the top bar
+  var BARBTN = 'header.box-shadow-appbar :is(#nh3-bar #nh3-bar, .btn.btn-borderless.w-10)';
   var BTNS = RIGHT + ' > div.flex.flex-wrap.pt-4';
   var MAIN = ':is(.nh-hero-banner .nh-hero-play, .nh-hero-banner .nh-hero-read, ' + BTNS + ' > button:is(.bg-success, .bg-info))';
   var SIDE = ':is(.nh-hero-banner .nh-hero-play ~ .nh-hero-read, ' + BTNS + ' > button.bg-success ~ button.bg-info)';
@@ -47,6 +49,8 @@
   var HOME = P + ':has(> div > div.w-full > div.pb-20):not(:has(> [cy-id="library-toolbar"] > div > p))';
   // Your Stats (/account/stats): the column with the Year in Review card and the heatmap
   var YS = P + ' div.mx-auto.max-w-4xl:has(> div.mb-8 > section):has(.listening-heatmap-cell)';
+  // the year heatmap: its box (caption + panel) and the drawing in the panel
+  var HEAT = YS + ' > div.mt-6 > div.flex-col > div.w-full > div.mx-auto', HEATIN = HEAT + ' > div.bg-heatmap-bg > div.absolute';
   var YS_ROW = YS + ' > div.mt-6 > div.flex-col > div[class*="md:flex-row"]';
   // the author page: picture column + name column, then the books row
   var AUTH = P + ' div.w-full.p-8 > div.w-full:has(> div.flex > div.w-48e)';
@@ -73,6 +77,11 @@
   var FOUND = 'div.max-w-full.flex-wrap.justify-center.gap-1.md\\:max-h-80';
   var LOCAL = 'div.border-t.border-b > div.flex-wrap.items-center.justify-center.gap-1.px-2.pb-2';
   var PICK = ':is(' + FOUND + ', ' + LOCAL + ') > div';
+  // a card in ABS's big grids, and the hidden one ABS measures to work out the columns
+  var GRID = ':is(div.bleed-inset-x.absolute.flex > div, ' + P + ' div.w-max) > ';
+  // the page areas ABS 3 sets the zoom's font size on
+  var ZOOM = ':where(' + P + ' :is(.pb-20, .overflow-y-auto, .w-full, a > .box-shadow-book)[style*="font-size"][style*="rem"])';
+  var LOGIN = P + ' > .h-dvh > div.min-h-full > div.max-w-md';
   var css = [
     /* ===== v2's side gutter for every main page (core.js ONE SIDE GUTTER) ===== */
     ':root { --nh-gutter: 44px; }',
@@ -117,6 +126,24 @@
     // v2's side gutter (ONE SIDE GUTTER): ABS's rows already sit 40px in
     HOME + ' > ' + TB + ' + div > div.w-full > div.pb-20 { padding-inline: max(0px, calc(var(--nh-gutter) - 40px)) !important; }',
 
+    /* ===== the size control (- 120 +) grows the covers, everything else keeps its size =====
+       ABS 3 hands the zoom to a whole page as one font size (1.83rem at 220) and
+       draws titles, badges, buttons and headings in em of it; only covers are px.
+       Everything inside goes back to the normal size (a touch smaller under small
+       covers). --nh-z is the zoomed em, a real length thanks to @property, for the
+       few pictures that are drawn in em. :where() so any rule of ours still wins. */
+    '@property --nh-z { syntax: "<length>"; inherits: true; initial-value: 16px; }',
+    ZOOM + ' { --nh-z: 1em; }',
+    ZOOM.replace(/\)$/, ' > *)') + ' { font-size: clamp(0.8rem, 1em, 1rem); }',
+    BOOK + ' :is([cy-id="playButton"], [cy-id="readButton"]) > button { font-size: 3em !important; }',
+    // pictures drawn in em: the author's portrait, the symbol on a tag or genre tile
+    AUTH_PIC + ' { width: calc(12 * var(--nh-z)) !important; max-width: calc(12 * var(--nh-z)) !important; }',
+    AUTH_PIC + ' > div.h-60e { height: calc(15 * var(--nh-z)); }',
+    P + ' .pb-20 a > .box-shadow-book > div > .material-symbols { font-size: calc(8 * var(--nh-z)); }',
+    // the wooden shelf (ABS's standard view) grows with the covers, its label sits in the middle of it
+    '.bookshelfRow > .bookshelfDivider { height: calc(1.5 * var(--nh-z)); }',
+    '.bookshelfRow [cy-id="standardBottomText"] { bottom: calc(-1 * max(1.5em, 0.75 * var(--nh-z) + 0.75em)); max-width: 100%; }',
+
     /* ===== shelf book cards (v2 core.js: rounded covers, serif titles) ===== */
     BOOK_BOX + ' { border-radius: 14px !important; box-shadow: 0 10px 26px rgba(0,0,0,0.40) !important; }',
     BOOK_BOX + ' > div, ' + BOOK_BOX + ' img { border-radius: 14px !important; }',
@@ -138,11 +165,11 @@
 
     /* ===== series cards: v2's stacked deck, front cover plus two peeking behind =====
        v2 sized the deck from the size slider (196/168/12/24 px at the baseline, x1.2).
-       ABS 3 sets the slider as the shelf's font size and draws a 192px book at 12em, so
-       the same deck is 14.7em / 12.6em / 0.9em / 1.8em. ABS 3 measures a hidden
+       ABS 3 sets the slider as the shelf's font size (--nh-z) and draws a 192px book at 12
+       of it, so the same deck is 14.7 / 12.6 / 0.9 / 1.8. ABS 3 measures a hidden
        skeleton card to lay out the grid, so sizing the skeleton too keeps the slots right. */
-    NS + ':is(' + SC + ', ' + SK + ') { --nh-series-w: 14.7em; --nh-series-cover: 12.6em; --nh-series-off1: 0.9em; --nh-series-off2: 1.8em; width: var(--nh-series-w) !important; min-width: var(--nh-series-w) !important; max-width: var(--nh-series-w) !important; }',
-    'html.nh-covers-std:not(.nh-stock-series) :is(' + SC + ', ' + SK + ') { --nh-series-w: 10.41em; --nh-series-cover: 8.925em; --nh-series-off1: 0.64em; --nh-series-off2: 1.275em; }',
+    NS + ':is(' + SC + ', ' + SK + ') { --nh-series-w: calc(14.7 * var(--nh-z)); --nh-series-cover: calc(12.6 * var(--nh-z)); --nh-series-off1: calc(0.9 * var(--nh-z)); --nh-series-off2: calc(1.8 * var(--nh-z)); width: var(--nh-series-w) !important; min-width: var(--nh-series-w) !important; max-width: var(--nh-series-w) !important; }',
+    'html.nh-covers-std:not(.nh-stock-series) :is(' + SC + ', ' + SK + ') { --nh-series-w: calc(10.41 * var(--nh-z)); --nh-series-cover: calc(8.925 * var(--nh-z)); --nh-series-off1: calc(0.64 * var(--nh-z)); --nh-series-off2: calc(1.275 * var(--nh-z)); }',
     NS + ':is(' + SC + ', ' + SK + ') > .box-shadow-book { height: var(--nh-series-w) !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; border-radius: 0 !important; }',
     'html.nh-covers-std:not(.nh-stock-series) :is(' + SC + ', ' + SK + ') > .box-shadow-book { height: calc(var(--nh-series-w) * 1.6) !important; }',
     // one stacking context for the deck, the count badge, our cover and our badge (v2 order)
@@ -183,10 +210,15 @@
     /* ===== series page (v2 core.js): the header column says it all, the toolbar keeps only its menu ===== */
     P + ':has(> .nh-series-cols) > [cy-id="library-toolbar"]:not(#nh3-x) { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: none !important; }',
     P + ':has(> .nh-series-cols) > [cy-id="library-toolbar"] > div > :is(div.hidden.flex-1, div.rounded-full) { display: none !important; }',
-    // the books start right after the header, as on v2 (ABS 3 centres its grid)
-    '@media (min-width: 1024px) {',
-    P + ' .nh-with-series-header div.bleed-inset-x.absolute.flex { padding-inline-start: calc(var(--safe-start, 0px) + var(--nh3-sp-lead, 74px)) !important; }',
-    '}',
+    // the books start right after the header, as on v2 (ABS 3 centres its grid). ABS
+    // counts its columns with a gap of 1.5 zoomed em on both sides, so 74px is only
+    // free when a row leaves that much over: mod() is what it leaves over, and the
+    // space beside the header shrinks instead of the last cover going past the edge
+    '@media (min-width: 1024px) { @supports (width: mod(10px, 3px)) {',
+    P + ' .nh-with-series-header div.bleed-inset-x.absolute.flex { --nh3-sp-col: calc(12 * var(--nh-z)); padding-inline-start: calc(var(--safe-start, 0px) + min(74px, 1.5 * var(--nh-z) + mod(100% - 1.5 * var(--nh-z) + 0.5px, var(--nh3-sp-col) + 1.5 * var(--nh-z)))) !important; }',
+    'html.nh-covers-std ' + P + ' .nh-with-series-header div.bleed-inset-x.absolute.flex { --nh3-sp-col: calc(7.5 * var(--nh-z)); }',
+    '} }',
+    P + ' .nh-with-series-header > div > .overflow-y-auto, ' + P + ' .nh-with-series-header > .overflow-y-auto { overflow-x: hidden !important; }',
 
     /* ===== Your Stats (v2 core.js "Your Stats" reskin) =====
        v2 showed one raised card: the title, the three figures as tiles, our 7-day chart
@@ -228,6 +260,21 @@
     YS + ' > div.mt-6 > div.flex-col > div.w-full > div.mx-auto { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }',
     YS + ' > div.mt-6 > div.flex-col > div.w-full p.text-foreground-muted { font-family: var(--nh-sans, system-ui) !important; color: var(--nh-muted-2, #9a9085) !important; font-size: 0.8rem !important; }',
     YS + ' > div.mt-6 div.bg-heatmap-bg { border: 1px solid rgba(255,255,255,0.07) !important; border-radius: 14px !important; background: rgba(255,255,255,0.03) !important; padding: 14px 10px !important; }',
+
+    // The heatmap across the whole panel. ABS draws 13px a day and 53 weeks at most, half a wide
+    // panel. --nh3-hk (features.js, nh3Heat) is how many times bigger it fits; the drawing is
+    // scaled as one piece, so ABS's own positions and its tooltip stay right, and everything
+    // that should not grow (letters, the legend, the gaps round it) is divided by it again.
+    HEAT + ' { height: auto !important; margin-bottom: 34px; }',
+    HEAT + ' > div.bg-heatmap-bg { height: calc(94px + 91px * var(--nh3-hk, 1)) !important; }',
+    HEATIN + ' { transform: scale(var(--nh3-hk, 1)); transform-origin: 0 0; margin: 28px 0 0 36px !important; }',
+    HEATIN + ' > .listening-heatmap-cell { width: 11px; height: 11px; }',
+    // the days (Mon, Wed, Fri) come first in it, then the months
+    HEATIN + ' > div.absolute { font-size: calc(12px / var(--nh3-hk, 1)) !important; line-height: calc(12px / var(--nh3-hk, 1)) !important; white-space: nowrap; top: calc(15px - 21px / var(--nh3-hk, 1)); }',
+    HEATIN + ' > div.absolute:nth-child(-n+3) { top: 0; line-height: 11px !important; left: calc(25px - 34px / var(--nh3-hk, 1)); }',
+    HEATIN + ' > div.flex { padding: calc(12px / var(--nh3-hk, 1)) 2px 0 0 !important; align-items: center; }',
+    HEATIN + ' > div.flex > p { font-size: calc(12px / var(--nh3-hk, 1)) !important; line-height: 1 !important; padding: 0 calc(5px / var(--nh3-hk, 1)) !important; }',
+    HEATIN + ' > div.flex > .listening-heatmap-swatch { width: calc(12px / var(--nh3-hk, 1)); height: calc(12px / var(--nh3-hk, 1)); margin: 0 calc(2px / var(--nh3-hk, 1)); }',
 
     // the look of the library stats page: no panels, even tiles right on the page
     YS + ' > div.mb-8 { margin-bottom: 26px !important; }',
@@ -310,6 +357,10 @@
     /* ===== authors page (v2 A9 companion): our count, filter and Tidy; a filtered grid of ABS-style tiles ===== */
     TB + ' > div:has(> .nh-au-count) > :is(p:not(.nh-au-count), div.rounded-full) { display: none !important; }',
     TB + ' > div > p.nh-au-count { margin: 0 auto 0 0; }',
+    // ABS can draw its sort menu after our filter: always the filter, then the sort
+    TB + ' > div > #nh-au-bar { order: 1; }',
+    TB + ' > div:has(> #nh-au-bar) > :is(div.relative, div.justify-end) { order: 2; }',
+    TB + ' > div:has(> #nh-au-bar) > div.justify-end { flex: none; }',
     P + ' > ' + TB + ' + div:has(> #nh3-au-grid) > :not(#nh3-au-grid) { display: none !important; }',
     '#nh3-au-grid { display: flex; flex-wrap: wrap; align-content: flex-start; row-gap: 1em; padding-top: 32px; padding-bottom: 64px; box-sizing: border-box; }',
     '#nh3-au-grid > div > ' + AU_NOPIC + '::after { width: 26%; height: 26%; }',
@@ -339,7 +390,7 @@
     /* ===== book page on phones: ABS 2 centred the title block and the buttons below md ===== */
     '@media (max-width: 767.98px) {',
     RIGHT + ' > div.flex.flex-col.gap-1:first-child { text-align: center; }',
-    RIGHT + ' > div.flex.flex-col.gap-1:first-child > h1, #nh-ratings > :is(.nh-rt-main, .nh-rt-your) { justify-content: center !important; }',
+    RIGHT + ' > div.flex.flex-col.gap-1:first-child > h1 { justify-content: center !important; }',
     BTNS + ' { justify-content: center !important; }',
     '}',
 
@@ -412,16 +463,16 @@
     /* ===== light: the same frosted surfaces, in the palette's light twin ===== */
     ':root.theme-light div.fixed.z-60 > div.rounded-full.border { background-color: rgba(var(--nh-bg-rgb), 0.78) !important; backdrop-filter: blur(20px) !important; -webkit-backdrop-filter: blur(20px) !important; border: 1px solid var(--nh-hairline-lit) !important; box-shadow: 0 6px 22px rgba(0,0,0,0.14) !important; }',
     ':root.theme-light :is(.border-black-200.shadow-lg, .border-dropdown-menu-border.shadow-lg) { background-color: var(--nh-raised) !important; border: 1px solid var(--nh-hairline-lit) !important; box-shadow: 0 14px 34px rgba(0,0,0,0.16) !important; }',
-    ':root.theme-light .player-shell:not(.fullscreen) { background-color: rgba(var(--nh-bg-rgb), 0.82) !important; backdrop-filter: blur(26px) saturate(140%) !important; -webkit-backdrop-filter: blur(26px) saturate(140%) !important; box-shadow: 0 10px 34px rgba(0,0,0,0.18) !important; }',
-    ':root.theme-light .player-shell .bg-track-bg { box-shadow: none !important; }',
     ':root.theme-light .modal.modal-bg [cy-id="modal-panel"] { background-color: var(--nh-canvas) !important; }',
     ':root.theme-light ' + TB + ' { background-color: rgba(var(--nh-bg-rgb), 0.5) !important; backdrop-filter: blur(28px) saturate(150%) !important; -webkit-backdrop-filter: blur(28px) saturate(150%) !important; box-shadow: none !important; border-bottom: 1px solid var(--nh-hairline) !important; }',
     ':root.theme-light ' + SNAV + ' { background-color: var(--nh-rail) !important; border-right: 1px solid var(--nh-hairline) !important; box-shadow: none !important; }',
-    ':root.theme-light header.box-shadow-appbar :is([cy-id="control-wrapper"], button[aria-label="Account Menu"]) { background-color: rgba(255,255,255,0.6) !important; box-shadow: none !important; }',
+    ':root.theme-light header.box-shadow-appbar :is([cy-id="control-wrapper"], div.ms-auto > div:last-child > button) { background-color: rgba(255,255,255,0.6) !important; box-shadow: none !important; }',
 
     /* ===== popups (v2 MODALS): a darker veil, no grey band at the top, canvas panel ===== */
     ':root:is(.theme-dark,.theme-black) .modal.modal-bg { background-color: rgba(14,11,7,0.6) !important; }',
     '.modal.modal-bg > div.pointer-events-none[class*="bg-linear-to-t"] { display: none !important; }',
+    // light mode: the title and the X are white in ABS, on a dark strip we don't draw
+    ':root.theme-light .modal.modal-bg > .absolute.top-0 .text-white, :root.theme-light .modal.modal-bg > [cy-id="modal-close-button"] { color: var(--nh-text-1) !important; }',
     ':root:is(.theme-dark,.theme-black) .modal.modal-bg [cy-id="modal-panel"] { background-color: var(--nh-canvas) !important; }',
     'button[role="checkbox"] { border-color: var(--nh-hairline) !important; }',
 
@@ -432,26 +483,7 @@
     P + ' table tr { background: transparent !important; }',
     P + ' table tr:hover td { background: rgba(255,255,255,0.04) !important; }',
 
-    /* ===== the player (v2 #mediaPlayerContainer): a floating frosted bar, not a full-width strip ===== */
-    // pages run full height and scroll under it (v2); the reader and the cover size
-    // control still stop above it, they read --media-player-height
-    'html:has(.player-shell:not(.fullscreen)) { --media-player-height: calc(var(--player-mini-h) + 32px); }',
-    'html:has(.player-shell:not(.fullscreen)) .page-wrapper { height: calc(100dvh - 4rem) !important; }',
-    'html:has(.player-shell:not(.fullscreen)) .page-wrapper ' + P + ' > :is(.overflow-y-auto, .overflow-y-scroll) { padding-bottom: calc(var(--player-mini-h) + 48px) !important; }',
-    '.player-shell:not(.fullscreen) { left: 0 !important; right: 0 !important; margin-inline: auto !important; width: min(94%, 1080px) !important; bottom: 20px !important; border-radius: 20px !important; border: 1px solid var(--nh-hairline-lit) !important; box-shadow: 0 10px 40px rgba(0,0,0,0.60) !important; }',
-    ':root:is(.theme-dark,.theme-black) .player-shell:not(.fullscreen) { background-color: rgba(var(--nh-bg-rgb), 0.4) !important; backdrop-filter: blur(28px) saturate(150%) !important; -webkit-backdrop-filter: blur(28px) saturate(150%) !important; }',
-    // v2: serif title, a rounded cover, the play button glows
-    '.player-shell:not(.fullscreen) .player-title-author > div:first-child { font-family: var(--nh-serif) !important; font-weight: 500 !important; font-size: 1.15rem !important; }',
-    '.player-shell:not(.fullscreen) .player-cover-inner, .player-shell:not(.fullscreen) .player-cover-inner img { border-radius: 10px !important; overflow: hidden; }',
-    '.player-shell:not(.fullscreen) .player-cover { box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important; border-radius: 10px !important; }',
-    '.player-shell button:is([aria-label="Play"], [aria-label="Pause"]) { box-shadow: 0 0 22px var(--nh-amber-shadow), 0 4px 14px rgba(0,0,0,0.45) !important; }',
-    // v2: the speed readout as a small bordered pill, and a shadowed, rounded progress track
-    '.player-shell button[aria-label^="Playback Rate"] { height: auto !important; min-width: 0 !important; padding: 3px 12px !important; border-radius: 9px !important; border: 1px solid rgba(0,0,0,0.15) !important; }',
-    ':root:is(.theme-dark,.theme-black) .player-shell button[aria-label^="Playback Rate"] { border-color: rgba(255,255,255,0.15) !important; background-color: rgba(0,0,0,0.4) !important; }',
-    '.player-shell .bg-track-bg { box-shadow: 0 2px 6px rgba(0,0,0,0.6); border-radius: 9999px; }',
-    // the full-screen player (new in ABS 3) gets the same serif title as the mini player, larger
-    '.player-shell.fullscreen .player-title-author > div:first-child { font-family: var(--nh-serif) !important; font-weight: 500 !important; font-size: 1.6rem !important; }',
-    '@media (max-width: 640px) { .player-shell:not(.fullscreen) { width: calc(100% - 16px) !important; bottom: calc(8px + var(--safe-bottom, 0px)) !important; border-radius: 16px !important; } html:has(.player-shell:not(.fullscreen)) { --media-player-height: calc(var(--player-mini-h) + 16px); } html:has(.player-shell:not(.fullscreen)) .page-wrapper ' + P + ' > :is(.overflow-y-auto, .overflow-y-scroll) { padding-bottom: calc(var(--player-mini-h) + 28px) !important; } }',
+    /* the player and the room it takes at the bottom: theme3/player.js */
 
     /* ===== book page (v2 book-details.js) ===== */
     // cinematic width
@@ -583,6 +615,14 @@
     BTNS + ' > button:is(.bg-success, .bg-info) { padding: 0 26px !important; font-size: 1.05rem !important; }',
     // the square ones beside Play turn round with it
     BTNS + ' :is(button.btn.w-9, a.btn.w-9, [cy-id="wrapper"] > button) { border-radius: 50% !important; }',
+    // who's reading it: one face makes a circle, more of them a pill as tall as the rest. The
+    // row's "no margins" rule above also reached the faces, so their overlap needs !important.
+    BTNS + ' button.nh-rd-btn { width: auto !important; min-width: 48px !important; height: 48px !important; padding: 0 9px !important; border-radius: 999px !important; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); transition: border-color 0.15s, background-color 0.15s; }',
+    BTNS + ' button.nh-rd-btn:hover { background-color: rgba(255,255,255,0.06) !important; border-color: rgba(255,255,255,0.3) !important; }',
+    BTNS + ' .nh-rd-fp-av { box-sizing: border-box; width: 28px; height: 28px; font-size: 0.8rem; }',
+    BTNS + ' .nh-rd-fp-av + .nh-rd-fp-av { margin-inline-start: -8px !important; }',
+    BTNS + ' .nh-rd-fp-more { font-size: 0.74rem; z-index: 2; }',
+    '@media (max-width: 640px) { ' + BTNS + ' button.nh-rd-btn { min-width: 44px !important; height: 44px !important; padding: 0 8px !important; } ' + BTNS + ' .nh-rd-fp-av { width: 26px; height: 26px; } }',
     // every other button with words on it (Save, Create Backup, ours)
     TEXTBTN + ' { font-family: var(--nh-serif) !important; font-weight: 500 !important; letter-spacing: -0.005em; border-radius: 999px !important; }',
     '.btn.bg-primary.text-button-foreground:not(.w-9) { border-color: var(--nh-hairline-lit) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.12) !important; }',
@@ -634,7 +674,10 @@
     '@media (max-width: 767.98px) { html:has(.modal.modal-bg) header.box-shadow-appbar > * { visibility: hidden !important; } }',
 
     /* ===== our own tiles follow the cover size buttons ===== */
-    '@media (min-width: 640px) { #nh-cols-grid { grid-template-columns: repeat(auto-fill, calc(212px * var(--nh3-zoom, 1))) !important; justify-content: start; gap: calc(42px * var(--nh3-zoom, 1)) 32px !important; } .nh-cl-emblem .nh-cl-ico { font-size: calc(3.1rem * var(--nh3-zoom, 1)) !important; } #nh-cols-grid .nh-cl-name { font-size: clamp(0.85rem, calc(1.06rem * var(--nh3-zoom, 1)), 1.35rem); } }',
+    '@media (min-width: 640px) { #nh-cols-grid { grid-template-columns: repeat(auto-fill, calc(212px * var(--nh3-zoom, 1))) !important; justify-content: start; gap: calc(42px * min(1, var(--nh3-zoom, 1))) 32px !important; } #nh-cols-grid .nh-cl-emblem .nh-cl-ico { font-size: calc(3.1rem * var(--nh3-zoom, 1)) !important; } #nh-cols-grid .nh-cl-name { font-size: clamp(0.85rem, calc(1.06rem * var(--nh3-zoom, 1)), 1.06rem); }',
+    // the books of one collection: our grid, so the size control has to be passed on
+    P + ' #nh-col-grid { grid-template-columns: repeat(auto-fill, minmax(max(92px, calc(118px * var(--nh3-zoom, 1))), 1fr)); } }',
+    '@media (min-width: 1600px) { ' + P + ' #nh-col-grid { grid-template-columns: repeat(auto-fill, minmax(max(92px, calc(148px * var(--nh3-zoom, 1))), 1fr)); } }',
 
     /* ===== search across libraries: our box in the place of ABS's ===== */
     '.nh-gs-host > :not(.nh-gs-box) { display: none !important; }',
@@ -682,12 +725,134 @@
     'html:has(.player-shell:not(.fullscreen)) .page-wrapper' + UP + ' { height: 100dvh !important; }',
     UP + ':has(> ' + TB + ' :is(button, a, input, p, [role])) { --nh3-tb: 50px; --nh3-pull: calc(4rem + 50px); }',
     HOME + ':has(> .overflow-y-auto) { --nh3-tb: 0px; --nh3-pull: 4rem; }',
+    HOME + ':not(:has(> ' + TB + ' :is(button, a, input, p, [role]))) { --nh3-pull: 0px; }',
     UP + ':has(#nh-col-grid) { --nh3-tb: 0px; --nh3-pull: 0px; }',
     UP + ' > ' + TB + ' { margin-top: 4rem !important; }',
-    ':is(#nh3-x, ' + UP + ') > .overflow-y-auto { height: 100% !important; margin-top: calc(-1 * var(--nh3-pull)) !important; padding-top: calc(4rem + var(--nh3-tb)) !important; scroll-padding-top: calc(4rem + var(--nh3-tb)); isolation: isolate; }',
+    ':is(#nh3-x, ' + UP + ') > .overflow-y-auto:not(.h-dvh) { height: 100% !important; margin-top: calc(-1 * var(--nh3-pull)) !important; padding-top: calc(4rem + var(--nh3-tb)) !important; scroll-padding-top: calc(4rem + var(--nh3-tb)); isolation: isolate; }',
     // the library grids scroll in a box of their own inside it
     '@media (min-width: 1024px) { ' + INNER + ' { margin-top: calc(-4rem - var(--nh3-tb)) !important; height: calc(100% + 4rem + var(--nh3-tb)) !important; } ' + INNER + ' > .overflow-y-auto { padding-top: calc(6rem + var(--nh3-tb)) !important; scroll-padding-top: calc(4rem + var(--nh3-tb)); } }',
-    '@media (max-width: 1023.98px) { ' + INNER + ':not(.nh-series-cols > *) { margin-top: calc(-4rem - var(--nh3-tb)) !important; height: calc(100% + 4rem + var(--nh3-tb)) !important; } ' + INNER + ':not(.nh-series-cols > *) > .overflow-y-auto { padding-top: calc(6rem + var(--nh3-tb)) !important; scroll-padding-top: calc(4rem + var(--nh3-tb)); } }'
+    '@media (max-width: 1023.98px) { ' + INNER + ':not(.nh-series-cols > *) { margin-top: calc(-4rem - var(--nh3-tb)) !important; height: calc(100% + 4rem + var(--nh3-tb)) !important; } ' + INNER + ':not(.nh-series-cols > *) > .overflow-y-auto { padding-top: calc(6rem + var(--nh3-tb)) !important; scroll-padding-top: calc(4rem + var(--nh3-tb)); } }',
+
+    /* ===== login: the card in the middle, one main button ===== */
+    LOGIN + ' { border-radius: 20px !important; padding: 26px 24px 24px !important; border-color: var(--nh-hairline-lit) !important; box-shadow: 0 24px 60px rgba(0,0,0,0.38) !important; }',
+    ':root.theme-light :is(' + LOGIN + ') { box-shadow: 0 18px 44px rgba(60,48,32,0.16) !important; }',
+    LOGIN + ' form .flex.justify-end > .btn { width: 100% !important; height: 46px !important; justify-content: center !important; margin-top: 6px !important; background-color: var(--nh-amber) !important; border-color: transparent !important; color: var(--nh-amber-ink, #14110d) !important; font-size: 1.02rem !important; }',
+    LOGIN + ' form [cy-id="control-wrapper"] { height: 46px !important; border-radius: 12px !important; }',
+    LOGIN + ' form input { font-size: 1rem !important; }',
+    P + ':has(> .h-dvh) > div.absolute.h-16 > p { font-family: var(--nh-serif) !important; }',
+    '@media (max-width: 640px) {',
+    P + ' > .h-dvh > div.min-h-full { padding-inline: 16px; }',
+    '}',
+    // on a phone the logo and the name stand above the card, where there is room for them
+    '@media (max-width: 640px) and (min-height: 700px) {',
+    P + ':has(> .h-dvh) > div.absolute.h-16 { height: auto !important; top: max(9dvh, env(safe-area-inset-top)) !important; flex-direction: column !important; justify-content: center !important; gap: 12px; pointer-events: none; }',
+    P + ':has(> .h-dvh) > div.absolute.h-16 > img { width: 68px !important; height: 68px !important; margin: 0 !important; }',
+    P + ':has(> .h-dvh) > div.absolute.h-16 > p { display: block !important; font-size: 1.5rem !important; }',
+    P + ' > .h-dvh > div.min-h-full { padding-top: 9dvh; }',
+    '}',
+
+    /* ===== phones, second round: grids that use the width, one side gutter, thumb friendly buttons ===== */
+    // the closed menu's shadow lay along the left edge of every page
+    '.box-shadow-side.fixed.z-70.-translate-x-full:not(#_) { box-shadow: none !important; }',
+    'header.box-shadow-appbar .material-symbols.text-xl { font-family: var(--nh-icons, "Material Symbols Rounded"), "Material Symbols Outlined" !important; }',
+    '@media (max-width: 639.98px) {',
+    // two covers side by side (three when they are tall), whatever the phone's width
+    ':root { --nh-ph-2: calc((100vw - 2 * var(--nh-gutter) - 10px) / 2); --nh-ph-3: calc((100vw - 2 * var(--nh-gutter) - 20px) / 3); }',
+    GRID + ':is([cy-id="MediaCard"], [cy-id="mediaCard"], [cy-id="playlistCard"], [cy-id="playlistCardSkeleton"]) { --nh-ph: var(--nh-ph-2); min-width: var(--nh-ph) !important; max-width: var(--nh-ph) !important; }',
+    GRID + ':is([cy-id="MediaCard"], [cy-id="mediaCard"], [cy-id="playlistCard"], [cy-id="playlistCardSkeleton"]) > .box-shadow-book:first-child { height: auto !important; aspect-ratio: 1; }',
+    'html.nh-covers-std ' + GRID + ':is([cy-id="MediaCard"], [cy-id="mediaCard"]) { --nh-ph: var(--nh-ph-3); }',
+    'html.nh-covers-std ' + GRID + ':is([cy-id="MediaCard"], [cy-id="mediaCard"]) > .box-shadow-book:first-child { aspect-ratio: 1 / 1.6; }',
+    GRID + ':is([cy-id="authorCard"], [cy-id="authorCardSkeleton"]) { min-width: var(--nh-ph-3) !important; max-width: var(--nh-ph-3) !important; }',
+    GRID + ':is([cy-id="authorCard"], [cy-id="authorCardSkeleton"]) > .box-shadow-book:first-child { height: auto !important; aspect-ratio: 4 / 5; }',
+    'html:not(.nh-stock-series) ' + GRID + ':is(' + SC + ', ' + SK + ') { --nh-series-w: var(--nh-ph-2) !important; --nh-series-cover: calc(var(--nh-series-w) * 0.857) !important; --nh-series-off1: calc(var(--nh-series-w) * 0.061) !important; --nh-series-off2: calc(var(--nh-series-w) * 0.122) !important; }',
+    '}',
+    '@media (min-width: 480px) and (max-width: 639.98px) {',
+    ':root { --nh-gutter: 22px; --nh-ph-2: calc((100vw - 84px) / 3); --nh-ph-3: calc((100vw - 104px) / 4); }',
+    '}',
+    '@media (max-width: 640px) {',
+    // home: rows start at the same gutter as every other page (ABS put them 33px in)
+    HOME + ' .pb-20 .safe-ps-10e { padding-inline: calc(var(--safe-start, 0px) + var(--nh-gutter)) calc(var(--safe-end, 0px) + 8px) !important; }',
+    HOME + ' .pb-20 .safe-ps-8e { padding-inline: calc(var(--safe-start, 0px) + var(--nh-gutter) - 0.5em) calc(var(--safe-end, 0px) + var(--nh-gutter) - 0.5em) !important; scroll-padding-inline: var(--nh-gutter); }',
+    // the welcome line, the goal ring and ABS's menu button share one row
+    HOME + ' #nh-hero-container > div:has(> #nh-goal) { padding-inline: 0 34px !important; align-items: center !important; }',
+    HOME + ' #nh-goal { margin-inline-end: 0 !important; }',
+    HOME + ' > ' + TB + ' > div { padding-inline: 16px 7px !important; transform: translateY(16px); }',
+    HOME + ':has(#nh-hero-container #nh-goal) > ' + TB + ' > div { transform: translateY(26px); }',
+    '}',
+    // it scrolls away with the page instead of lying on the covers
+    '@supports (animation-timeline: scroll()) { @media (max-width: 640px) {',
+    '@keyframes nh3-dots-away { to { opacity: 0; top: -90px; visibility: hidden; } }',
+    HOME + ' { timeline-scope: --nh3-home; }',
+    HOME + ' > .overflow-y-auto { scroll-timeline: --nh3-home y; }',
+    HOME + ' > ' + TB + ' > div { position: relative; top: 0; animation: nh3-dots-away linear both; animation-timeline: --nh3-home; animation-range: 0px 90px; }',
+    '} }',
+    // a finger swipes the rows, the little arrows only take room there
+    '@media (max-width: 640px) and (pointer: coarse) {',
+    HOME + ' .pb-20 .safe-ps-10e > div:has(> button[aria-label]), .nh-sa-btns { display: none !important; }',
+    '}',
+    // without the welcome line the menu button sits beside the first row's arrows, not on them
+    HOME + ':has(> ' + TB + ' button) > div > div.w-full > div.pb-20 > div:first-child > div:first-child { padding-inline-end: 60px !important; }',
+
+    // series page: a small cover beside the name instead of a screenful of cover
+    '@media (max-width: 640px), (max-height: 600px) and (max-width: 1023.98px) {',
+    P + ' #nh-series-header:has(> .nh-sh-cover.nh-on) { display: grid !important; grid-template-columns: min(36vw, 46dvh) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 18px; align-items: start; }',
+    P + ' #nh-series-header:has(> .nh-sh-cover.nh-on) > :not(.nh-sh-cover) { grid-column: 2; }',
+    P + ' #nh-series-header > .nh-sh-cover.nh-on { grid-column: 1; grid-row: 1 / 7; width: 100% !important; max-width: none !important; margin: 0 0 14px !important; }',
+    P + ' #nh-series-header:has(> .nh-sh-cover.nh-on) > :is(.nh-sh-desc, .nh-sh-more) { grid-column: 1 / -1; justify-self: start; }',
+    '}',
+    // a phone on its side: cover left, everything else beside it
+    '@media (max-height: 600px) and (min-width: 640.02px) and (max-width: 1100px) {',
+    ROW + ' { flex-direction: row !important; gap: 28px !important; }',
+    COVER + ' { flex: none !important; width: min(34vw, calc(100dvh - 130px)) !important; margin: 0 !important; }',
+    CARD + ' { width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; }',
+    RIGHT + ' { min-width: 0; }',
+    '}',
+    '@media (max-width: 640px) {',
+    // book page: a smaller cover, so the title and the buttons are on the first screen
+    P + ' div.relative.z-1.p-6:has(> div.max-w-6xl) { padding: 20px var(--nh-gutter) !important; }',
+    CARD + ' { margin-inline: auto !important; width: min(74vw, 42dvh) !important; min-width: 0 !important; max-width: 100% !important; }',
+    // Play and Read share the first row, the round ones the second
+    BTNS + ' { gap: 12px 10px !important; margin-top: 22px !important; }',
+    BTNS + '::before { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-bottom: -10px; }',
+    BTNS + ' > * { order: 2; margin: 0 !important; }',
+    BTNS + ' .nh-bs-row > * { order: 2; margin: 0 !important; }',
+    BTNS + ' > button:is(.bg-success, .bg-info, .bg-error) { order: 0; flex: 1 1 calc(50% - 10px) !important; height: 48px !important; justify-content: center !important; font-size: 1.02rem !important; }',
+    BTNS + ' :is(button.btn.w-9, a.btn.w-9, [cy-id="wrapper"] > button), ' + BTNS + ' > [cy-id="wrapper"] { width: 44px !important; height: 44px !important; margin: 0 !important; }',
+    BTNS + ' > [cy-id="wrapper"] { order: 3; }',
+    // upload: the two buttons stay on one line each
+    P + ' .border-dashed > div.flex.justify-center { flex-wrap: wrap; gap: 10px !important; }',
+    P + ' .border-dashed > div.flex.justify-center > .btn { white-space: nowrap; padding-inline: 20px !important; }',
+    P + ' .border-dashed.p-8 { padding: 18px !important; }',
+    // an empty page's line of text keeps away from the edges
+    P + ' div.flex-col.items-center.justify-center.py-10 { padding-inline: 24px; }',
+    '}',
+
+    // Hebrew, Arabic and Persian: ABS moves the closed menu to the right without turning the page
+    // around, so it stood on top of it
+    'html:not([dir="rtl"]) .box-shadow-side.fixed.z-70.-translate-x-full { --tw-translate-x: -100% !important; }',
+
+    /* ===== the top bar: our buttons always in the same order, before ABS's own ===== */
+    'header.box-shadow-appbar > div.ms-auto > #nh-gear-btn { order: -4; }',
+    'header.box-shadow-appbar > div.ms-auto > #nh-mode-btn { order: -3; }',
+    'header.box-shadow-appbar > div.ms-auto > #nh3-stats-btn { order: -2; }',
+    'header.box-shadow-appbar > div.ms-auto > #p3-top { order: -1; }',
+
+    /* ===== the top bar: every icon rests, lights up and stays lit the same way, ours and ABS's =====
+       The unused ids in :is() only lift the rule over the old one-by-one ones (#nh-gear-btn). */
+    BARBTN + ' { color: var(--nh-text-2) !important; background: transparent !important; border-radius: 11px !important; transition: color 0.15s, background-color 0.15s; }',
+    '@media (hover: hover) { ' + BARBTN + ':hover { color: var(--nh-amber-text) !important; background: color-mix(in srgb, var(--nh-text-1) 8%, transparent) !important; } }',
+    BARBTN + ':focus-visible { color: var(--nh-amber-text) !important; background: color-mix(in srgb, var(--nh-text-1) 8%, transparent) !important; }',
+    // the page or the panel it opens is open now
+    BARBTN + ':is(.nh-on, .p3-act) { color: var(--nh-amber-text) !important; }',
+    // the name under it (features.js), ABS's own label for our buttons
+    '#nh3-tip { position: fixed; top: 0; left: 0; }',
+
+    /* ===== the top bar on phones: theme and light/dark live in the menu (phone.js) ===== */
+    '@media (max-width: 767.98px) {',
+    'header.box-shadow-appbar > button[class*="md:hidden"] ~ div.ms-auto > :is(#nh-gear-btn, #nh-mode-btn) { display: none !important; }',
+    // the open search box gets the room
+    'header.box-shadow-appbar:has(> div.min-w-0.flex-1:not(.hidden) input) > div.ms-auto > :not(:last-child) { display: none !important; }',
+    '}'
   ].join('\n');
 
   var st = document.createElement('style');

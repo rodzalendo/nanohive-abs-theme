@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - App  v0.8.3  (injected build) */
+/* NanoHive ABS 3 - App  v0.9.1  (injected build) */
 
 /* Runs at the end of <body> on ABS 3, after i18n.js and before the feature files
    (panel.js, book.js, library.js, home.js, stats.js). Shared plumbing only:
@@ -24,7 +24,7 @@
   if (!window.__NH_V3 || !window.NH3) return;
   var NH3 = window.NH3;
 
-  var NH_VERSION = 'v3.0.5';
+  var NH_VERSION = 'v3.5.0';
   var RELEASES = 'https://github.com/rodzalendo/nanohive-abs-theme/releases';
   NH3.version = NH_VERSION;
 
@@ -80,7 +80,7 @@
       var h = new Headers(opts.headers || {});
       h.set('X-NH-Req', '1');
       if (opts.body && typeof opts.body === 'string' && !h.has('Content-Type')) h.set('Content-Type', 'application/json');
-      return realFetch(path, { method: opts.method || 'GET', body: opts.body, headers: h, credentials: 'same-origin', signal: opts.signal, cache: opts.cache });
+      return realFetch(path, { method: opts.method || 'GET', body: opts.body, headers: h, credentials: 'same-origin', signal: opts.signal, cache: opts.cache, keepalive: !!opts.keepalive });
     };
     return send().then(function (r) {
       if (r.status !== 401) return r;
@@ -449,14 +449,25 @@
     if (prefs.dead || !NH3.uid) return;
     clearTimeout(prefs.timer);
     prefs.sentAt = Date.now();
-    prefs.timer = setTimeout(function () {
-      var ts = Date.now(), uid = NH3.uid;
-      NH3.post('/_nh/api/prefs', { settings: diff, ts: ts }).then(function (r) {
-        if (r.status === 404) prefs.dead = true;
-        else if (r.ok) { try { localStorage.setItem('nh-settings-ts:' + uid, String(ts)); } catch (e) {} }
-      }).catch(function () {});
-    }, 800);
+    prefs.next = { diff: diff, uid: NH3.uid };
+    prefs.timer = setTimeout(prefsSend, 800);
   }
+  function prefsSend(leaving) {
+    var n = prefs.next, ts = Date.now();
+    clearTimeout(prefs.timer);
+    prefs.next = null;
+    if (!n || n.uid !== NH3.uid) return;
+    var body = JSON.stringify({ settings: n.diff, ts: ts });
+    // keepalive outlives the page, but browsers only take 64 KB of it
+    NH3.api('/_nh/api/prefs', { method: 'POST', body: body, keepalive: leaving === true && body.length < 60000 }).then(function (r) {
+      if (r.status === 404) prefs.dead = true;
+      else if (r.ok) { try { localStorage.setItem('nh-settings-ts:' + n.uid, String(ts)); } catch (e) {} }
+    }).catch(function () {});
+  }
+  // a phone may drop the page as soon as it is out of sight: what was just changed goes out now
+  function prefsLeave() { if (prefs.next) prefsSend(true); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) prefsLeave(); });
+  window.addEventListener('pagehide', prefsLeave);
   NH3.saveHooks.push(function (diff) { prefsPush(diff); });
   function prefsPull(again) {
     if (prefs.dead || !NH3.uid || (prefs.pulledFor === NH3.uid && !again)) return;
@@ -514,6 +525,7 @@
   };
   new MutationObserver(function () {
     var now = modeNow();
+    NH3.tint();
     if (NH3.ready && !document.documentElement.classList.contains('nh3-ready')) { document.documentElement.classList.add('nh3-ready'); NH3.repaint(); schedule(); }
     if (!mode.on || mode.busy || !now || now === mode.cur || !NH3.uid) return;
     mode.cur = now;
@@ -544,11 +556,16 @@
     // the phone menu drawer repeats the logo and name, in a plain div
     var d = document.querySelector('.box-shadow-side.fixed.z-70 > div:first-child > div:has(> img)');
     if (d) { d.classList.add('nh3-drawer-brand'); brandIn(d); }
+    // the login page has them once more, and iPhones read the name for the home screen from the page
+    var l = document.querySelector('.page-bg-gradient > div.absolute.h-16');
+    if (l && l.querySelector(':scope > img')) brandIn(l);
+    var ap = NH3.settings.appName && document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (ap && ap.getAttribute('content') !== NH3.settings.appName) ap.setAttribute('content', NH3.settings.appName);
   }
   function brandIn(a) {
     var s = NH3.settings;
     var img = a.querySelector('img');
-    var span = a.querySelector('span.text-xl');
+    var span = a.querySelector('span.text-xl, p.text-xl');
     if (img) {
       if (!img.dataset.nhStock) img.dataset.nhStock = img.getAttribute('src') || '';
       var want = s.logoUrl || img.dataset.nhStock;
@@ -575,7 +592,7 @@
   // draw nothing, so those elements are marked and keep ABS's font. Filled play, pause and
   // star icons take the solid drawing in every set.
   var ICONS = {};
-  ('dark_mode light_mode account_balance add add_row_below arrow_back arrow_back_ios_new arrow_downward arrow_drop_down arrow_drop_up arrow_forward arrow_forward_ios arrow_left arrow_right arrow_upward audio_file auto_awesome auto_fix_high auto_stories badge bar_chart bedtime beenhere block bolt book bookmark bookmark_add bookmark_border bookmarks business calendar_today cancel cast castle category check check_circle chevron_left chevron_right child_care clear close collections_bookmark content_copy create_new_folder database delete description devices done download download_done drag_handle edit edit_note equalizer error error_outline event expand_less expand_more explicit favorite filter filter_alt filter_list first_page flag folder folder_off format_bold format_italic format_list_bulleted format_list_numbered format_quote format_size format_strikethrough fullscreen genres group groups headphones help help_outline hide_image history home image info insert_drive_file keyboard_arrow_down label last_page layers leaderboard library_add library_books library_music link list local_library local_movies local_play local_police login logout medical_services menu menu_book message mic military_tech monitoring more more_vert newsstand notifications palette pause pending person person_add photo_camera play_arrow play_circle playlist_add playlist_add_check playlist_play podcasts priority_high progress_activity psychology public queue_music radio radio_button_checked radio_button_unchecked record_voice_over redo refresh remove reorder replay restaurant rocket_launch rss_feed save schedule science search self_improvement send settings settings_backup_restore share show_chart smart_toy snooze sort sports_esports stacks star stop swap_vert sync theater_comedy toc travel_explore trending_up tune undo unfold_more upload view_list view_module visibility visibility_off volume_down volume_off volume_up warning watch_later zoom_in zoom_out').split(' ').forEach(function (n) { ICONS[n] = 1; });
+  ('account_balance add add_row_below arrow_back arrow_back_ios_new arrow_downward arrow_drop_down arrow_drop_up arrow_forward arrow_forward_ios arrow_left arrow_right arrow_upward audio_file auto_awesome auto_fix_high auto_stories badge bar_chart bedtime block bolt book beenhere bookmark bookmark_add bookmark_border bookmarks business calendar_today cancel cast castle category check check_circle chevron_left chevron_right child_care clear close collections_bookmark content_copy create_new_folder database dark_mode delete description devices done download download_done drag_handle edit edit_note equalizer error error_outline event expand_less expand_more explicit favorite filter filter_alt filter_list first_page flag folder folder_off format_bold format_italic format_list_bulleted format_list_numbered format_quote format_size format_strikethrough fullscreen genres group groups headphones help help_outline hide_image history home image info insert_drive_file keyboard_arrow_down label last_page layers leaderboard light_mode library_add library_books library_music link list local_library local_movies local_play local_police login logout medical_services menu menu_book message mic military_tech monitoring more more_vert newsstand notifications palette pause pending person person_add photo_camera play_arrow play_circle playlist_add playlist_add_check playlist_play podcasts priority_high progress_activity psychology public queue_music radio radio_button_checked radio_button_unchecked record_voice_over redo refresh remove reorder replay restaurant rocket_launch rss_feed save schedule science search self_improvement send settings settings_backup_restore share show_chart smart_toy snooze sort sports_esports stacks star stop swap_vert sync theater_comedy toc travel_explore trending_up tune undo unfold_more upload view_list view_module visibility visibility_off volume_down volume_off volume_up warning watch_later zoom_in zoom_out done_all emoji_events verified heart_broken hourglass_empty do_not_disturb_on thumb_down link_off speed').split(' ').forEach(function (n) { ICONS[n] = 1; });
   var SOLID = { play_arrow: 1, pause: 1, star: 1, stop: 1, bookmark: 1, favorite: 1, folder: 1 };
   function iconSet() {
     var on = NH3.settings.iconSet && NH3.settings.iconSet !== 'classic';
@@ -598,6 +615,7 @@
     if (!rail) return;
     var nav = rail.querySelector('nav');
     var foot = nav && nav.nextElementSibling;
+    if (foot && foot.id === 'nh3-dr') foot = foot.nextElementSibling; // our own rows in the phone menu (phone.js)
     if (!foot || foot.querySelector('.nh3-vf')) return;
     var a = document.createElement('a');
     a.className = 'nh3-vf';

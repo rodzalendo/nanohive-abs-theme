@@ -1,4 +1,4 @@
-/* NanoHive ABS - Server-wide Ratings API  v1.35.0  (nginx njs module)
+/* NanoHive ABS - Server-wide Ratings API  v1.37.0  (nginx njs module)
 
    A tiny JSON API that lets every user of this server rate books (stars +
    short review, Plex-style) and see everyone else's ratings. Runs entirely
@@ -1458,6 +1458,7 @@ function look(r) {
      n    your note                               l   chapter     f  0..1 through the book
 
      GET  /_nh/api/reader?item=<key>             -> { marks: [...] }   your own only
+     GET  /_nh/api/reader?all=1                  -> { items: { key: [bookmarks] } }
      POST /_nh/api/reader  { item, set: mark }   add or change one
      POST /_nh/api/reader  { item, del: id }     remove one
 
@@ -1477,6 +1478,14 @@ function reader(r) {
   } catch (e) {}
   const own = function (k) { return Object.prototype.hasOwnProperty.call(store.items, k) ? store.items[k] : []; };
 
+  if (r.method === 'GET' && r.args.all) { // the bookmarks of every e-book, for the bookmarks window
+    const all = {};
+    Object.keys(store.items).forEach(function (k) {
+      const l = (Array.isArray(store.items[k]) ? store.items[k] : []).filter(function (m) { return m && m.k === 'b'; });
+      if (l.length) all[k] = l;
+    });
+    return send(r, 200, { v: 1, items: all });
+  }
   if (r.method === 'GET') {
     const key = String(r.args.item || '');
     if (!RD_KEY.test(key)) return send(r, 400, { error: 'invalid item' });
@@ -1510,4 +1519,288 @@ function reader(r) {
   send(r, 200, { ok: true });
 }
 
-export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync, uid, look, reader };
+/* ---------------- Listening queue (ABS 3) ----------------
+   ABS keeps its queue in the open page only: a reload empties it and it takes one
+   library at a time. Ours is one small file per user, the same list on the phone
+   and on the web, books and podcast episodes from any library mixed:
+
+     /data/nh/queue-<userId>.json
+       { "v": 1, "rev": 7, "ts": ..., "items": [ { i, e, l, t, s, c, d, a } ] }
+
+     i  library item id     e  episode id ('' for a book)     l  library id
+     t  title               s  author or podcast              c  has a cover (1/0)
+     d  length in seconds   a  added at (seconds)
+
+     GET  /_nh/api/queue            -> { rev, items }          the caller's own
+     GET  /_nh/api/queue?rev=7      -> { rev: 7, same: 1 }     nothing new since
+     POST /_nh/api/queue { rev, items }   replaces the list, but only when rev is
+          still the current one. Otherwise 409 with the list as it is now: another
+          device was faster, and the page repeats its change on top of that. */
+const Q_ID = /^[A-Za-z0-9_-]{4,64}$/;
+const Q_MAX = 300;
+function qRow(v) {
+  if (!v || typeof v !== 'object' || !Q_ID.test(String(v.i || '')) || !Q_ID.test(String(v.l || ''))) return null;
+  const e = String(v.e || '');
+  if (e && !Q_ID.test(e)) return null;
+  const d = Number(v.d), a = Number(v.a);
+  return { i: String(v.i), e: e, l: String(v.l), t: rdText(v.t, 300), s: rdText(v.s, 200), c: v.c ? 1 : 0, d: d > 0 && d < 1e8 ? Math.round(d) : 0, a: a > 0 && a < 1e11 ? Math.round(a) : 0 };
+}
+function queue(r) {
+  const user = whoami(r);
+  if (!user || !/^[A-Za-z0-9_-]{1,64}$/.test(user.id)) return send(r, 401, { error: 'not authenticated' });
+  const file = '/data/nh/queue-' + user.id + '.json', lock = file + '.lock';
+  const load = function () {
+    try {
+      const p = JSON.parse(fs.readFileSync(file));
+      if (p && Array.isArray(p.items)) return { rev: Number(p.rev) || 0, ts: Number(p.ts) || 0, items: p.items };
+    } catch (e) {}
+    return { rev: 0, ts: 0, items: [] };
+  };
+  let store = load();
+
+  if (r.method === 'GET') {
+    if (r.args.rev !== undefined && String(r.args.rev) === String(store.rev)) return send(r, 200, { rev: store.rev, same: 1 });
+    return send(r, 200, { rev: store.rev, ts: store.ts, items: store.items });
+  }
+  if (r.method !== 'POST') {
+    r.headersOut['Allow'] = 'GET, POST';
+    return send(r, 405, { error: 'method not allowed' });
+  }
+  let body;
+  try { body = JSON.parse(r.requestText || '{}'); } catch (e) { return send(r, 400, { error: 'bad json' }); }
+  if (!body || !Array.isArray(body.items)) return send(r, 400, { error: 'no items' });
+  const seen = {}, items = [];
+  body.items.forEach(function (v) {
+    const row = qRow(v), key = row && row.i + '.' + row.e;
+    if (!row || seen[key] || items.length >= Q_MAX) return;
+    seen[key] = 1;
+    items.push(row);
+  });
+  // Two devices saving in the same moment can land in two nginx workers. One of them
+  // gets the lock, the other is told to try again (a lock left by a crash is swept away).
+  try { fs.mkdirSync(lock); } catch (e) {
+    let st = null;
+    try { st = fs.statSync(lock); } catch (e2) {}
+    if (!st) return send(r, 500, { error: 'write failed' });
+    if (Date.now() - st.mtimeMs > 5000) { try { fs.rmdirSync(lock); } catch (e2) {} }
+    return send(r, 409, store);
+  }
+  let code = 409;
+  store = load();
+  if (Number(body.rev) === store.rev) {
+    const next = { v: 1, rev: store.rev + 1, ts: Date.now(), items: items };
+    try { saveJson(file, next); code = 200; store = { rev: next.rev, ts: next.ts, items: items }; } catch (e) { code = 500; store = { error: 'write failed' }; }
+  }
+  try { fs.rmdirSync(lock); } catch (e) {}
+  send(r, code, store);
+}
+
+/* ---------------- What one user keeps about books (ABS 3) ----------------
+   Things ABS has no place for, private to the user, the same on all their devices:
+
+     /data/nh/mine-<userId>.json
+       { "v": 1, "rev": 12,
+         "items": { "<itemId>": { "r": 1.4, "d": <ms>, "n": "text", "nt": <ms> } },
+         "marks": { "<itemId>.<episodeId>": [ { "t": 312, "n": "text", "c": <ms> } ] },
+         "names": { "<itemId>.<episodeId>": { "l": library, "t": episode, "s": podcast } },
+         "def":   { "b": 1.2, "p": 1.5 } }
+
+     r  the speed used for this book or podcast      d  "did not finish", since when
+     n  the user's own note, nt when it was written   marks  bookmarks in podcast episodes
+     def  the last speed picked for a book (b) and for a podcast (p)
+     (bookmarks in books stay in ABS, where its apps see them too)
+
+     GET  /_nh/api/mine            -> all of it, the caller's own
+     GET  /_nh/api/mine?rev=12     -> { rev: 12, same: 1 }   nothing new since
+     POST /_nh/api/mine { rev, ops: [...] }   small changes, one field each, so two
+          devices never overwrite one another. Answers { rev, same: 1 } when nobody else
+          changed anything in between, else everything as it is now. */
+const MN_MARKS = 500, MN_BYTES = 3000000;
+/* One writer at a time: nginx runs several workers. fn gets nothing and returns
+   [status, answer]; a lock left behind by a crash is swept away. */
+function locked(r, file, fn) {
+  const lock = file + '.lock';
+  try { fs.mkdirSync(lock); } catch (e) {
+    let st = null;
+    try { st = fs.statSync(lock); } catch (e2) {}
+    if (!st) return send(r, 500, { error: 'write failed' });
+    if (Date.now() - st.mtimeMs > 5000) { try { fs.rmdirSync(lock); } catch (e2) {} }
+    return send(r, 409, { error: 'busy' });
+  }
+  let out;
+  try { out = fn(); } catch (e) { out = [500, { error: 'write failed' }]; }
+  try { fs.rmdirSync(lock); } catch (e) {}
+  send(r, out[0], out[1]);
+}
+function mnClean(p) {
+  const o = p && typeof p === 'object' ? p : {}, obj = function (v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  return { v: 1, rev: Number(o.rev) || 0, items: obj(o.items), marks: obj(o.marks), names: obj(o.names), def: obj(o.def) };
+}
+function mnApply(s, o) {
+  if (!o || typeof o !== 'object') return;
+  const has = function (m, k) { return Object.prototype.hasOwnProperty.call(m, k); };
+  const id = String(o.i || '');
+  if (o.k === 'f') { const v = Number(o.v); if ((id === 'b' || id === 'p') && v >= 0.5 && v <= 10) s.def[id] = Math.round(v * 100) / 100; return; }
+  if (!RD_KEY.test(id)) return;
+  if (o.k === 'm' || o.k === 'x') {
+    const t = Math.round(Number(o.t));
+    if (!(t >= 0 && t < 1e8) || id.indexOf('.') < 0) return;
+    let l = (has(s.marks, id) ? s.marks[id] : []).filter(function (m) { return m.t !== t; });
+    if (o.k === 'm' && l.length < MN_MARKS) {
+      const c = Number(o.c);
+      l.push({ t: t, n: rdText(o.n, 500), c: c > 0 && c < 1e14 ? Math.round(c) : Date.now() });
+      l.sort(function (a, b) { return a.t - b.t; });
+      if (Q_ID.test(String(o.l || ''))) s.names[id] = { l: String(o.l), t: rdText(o.et, 300), s: rdText(o.s, 200) };
+    }
+    if (l.length) s.marks[id] = l; else { delete s.marks[id]; delete s.names[id]; }
+    return;
+  }
+  const it = has(s.items, id) ? s.items[id] : {};
+  if (o.k === 'r') { const v = Number(o.v); if (v >= 0.5 && v <= 10) it.r = Math.round(v * 100) / 100; else delete it.r; }
+  else if (o.k === 'd') { const v = Number(o.v); if (v > 0 && v < 1e14) it.d = Math.round(v); else delete it.d; }
+  else if (o.k === 'n') { const v = rdText(o.v, 10000).trim(); if (v) { it.n = v; it.nt = Date.now(); } else { delete it.n; delete it.nt; } }
+  else return;
+  if (Object.keys(it).length) s.items[id] = it; else delete s.items[id];
+}
+function mine(r) {
+  const user = whoami(r);
+  if (!user || !/^[A-Za-z0-9_-]{1,64}$/.test(user.id)) return send(r, 401, { error: 'not authenticated' });
+  const file = '/data/nh/mine-' + user.id + '.json';
+  const load = function () { try { return mnClean(JSON.parse(fs.readFileSync(file))); } catch (e) { return mnClean(null); } };
+  if (r.method === 'GET') {
+    const s = load();
+    return send(r, 200, r.args.rev !== undefined && String(r.args.rev) === String(s.rev) ? { rev: s.rev, same: 1 } : s);
+  }
+  if (r.method !== 'POST') {
+    r.headersOut['Allow'] = 'GET, POST';
+    return send(r, 405, { error: 'method not allowed' });
+  }
+  let body;
+  try { body = JSON.parse(r.requestText || '{}'); } catch (e) { return send(r, 400, { error: 'bad json' }); }
+  if (!body || !Array.isArray(body.ops) || body.ops.length > 300) return send(r, 400, { error: 'no ops' });
+  locked(r, file, function () {
+    const s = load(), was = s.rev;
+    body.ops.forEach(function (o) { mnApply(s, o); });
+    s.rev = was + 1;
+    if (JSON.stringify(s).length > MN_BYTES) return [413, { error: 'too much' }];
+    saveJson(file, s);
+    return [200, Number(body.rev) === was ? { rev: s.rev, same: 1 } : s];
+  });
+}
+
+/* ---------------- Several versions of one book (ABS 3) ----------------
+   The page finds them itself (same title and author, another narrator). Kept here is
+   only what an admin decided by hand, for everybody:
+
+     /data/nh/editions.json
+       { "v": 1, "rev": 3, "join": [["id","id"]], "apart": ["idA|idB"], "nodup": ["idA|idB"] }
+
+     join   these are the same book, even if title or author differ
+     apart  these are not, even if they look it     nodup  not duplicates, stop listing them
+
+     GET  /_nh/api/editions                 any signed-in user
+     POST /_nh/api/editions-admin { op: join|apart|nodup|dup, ids: [...] }   admins only */
+const ED_FILE = '/data/nh/editions.json';
+function edPairs(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push(ids[i] < ids[j] ? ids[i] + '|' + ids[j] : ids[j] + '|' + ids[i]);
+  return out;
+}
+function editions(r) {
+  const user = whoami(r);
+  if (!user) return send(r, 401, { error: 'not authenticated' });
+  const load = function () {
+    let p = null;
+    try { p = JSON.parse(fs.readFileSync(ED_FILE)); } catch (e) {}
+    const arr = function (v) { return Array.isArray(v) ? v : []; };
+    return { v: 1, rev: Number(p && p.rev) || 0, join: arr(p && p.join), apart: arr(p && p.apart), nodup: arr(p && p.nodup) };
+  };
+  if (r.method === 'GET') return send(r, 200, load());
+  if (r.method !== 'POST') {
+    r.headersOut['Allow'] = 'GET, POST';
+    return send(r, 405, { error: 'method not allowed' });
+  }
+  if (r.variables.nh_editions_admin !== '1') return send(r, 403, { error: 'admin only' });
+  let body;
+  try { body = JSON.parse(r.requestText || '{}'); } catch (e) { return send(r, 400, { error: 'bad json' }); }
+  const ids = (body && Array.isArray(body.ids) ? body.ids : []).map(String).filter(function (v, i, a) { return Q_ID.test(v) && a.indexOf(v) === i; });
+  if (ids.length < 2 || ids.length > 30) return send(r, 400, { error: 'two books at least' });
+  locked(r, ED_FILE, function () {
+    const s = load(), pairs = edPairs(ids), without = function (l) { return l.filter(function (p) { return pairs.indexOf(p) < 0; }); };
+    if (body.op === 'join') {
+      let all = ids.slice();
+      s.join = s.join.filter(function (g) {
+        if (!g.some(function (x) { return all.indexOf(x) >= 0; })) return true;
+        g.forEach(function (x) { if (all.indexOf(x) < 0) all.push(x); });
+        return false;
+      });
+      s.join.push(all);
+      const every = edPairs(all);
+      s.apart = s.apart.filter(function (p) { return every.indexOf(p) < 0; });
+    } else if (body.op === 'apart') { // the first one leaves the others
+      const one = ids[0];
+      s.join = s.join.map(function (g) { return g.indexOf(one) >= 0 && g.some(function (x) { return x !== one && ids.indexOf(x) >= 0; }) ? g.filter(function (x) { return x !== one; }) : g; }).filter(function (g) { return g.length > 1; });
+      ids.slice(1).forEach(function (x) { const p = edPairs([one, x])[0]; if (s.apart.indexOf(p) < 0) s.apart.push(p); });
+    } else if (body.op === 'nodup') { s.nodup = without(s.nodup).concat(pairs); }
+    else if (body.op === 'dup') { s.nodup = without(s.nodup); }
+    else return [400, { error: 'unknown op' }];
+    if (s.apart.length > 5000 || s.nodup.length > 5000 || s.join.length > 5000) return [413, { error: 'too much' }];
+    s.rev++;
+    saveJson(ED_FILE, s);
+    return [200, s];
+  });
+}
+
+/* ---------------- The installed app (ABS 3) ----------------
+   ABS 3 brings a web app manifest, so Chrome can install it as an app. ABS's own is
+   passed on and only what people see changes: the name and the colours from the
+   server's settings, two entries behind a long press on the icon, and "bring the open
+   window to the front" (launch_handler), so a tap on the icon or on a link never
+   reloads a page that is playing. The id stays what Chrome used before (start_url):
+   an app that is already installed is updated, not doubled.
+   Anything that is not a manifest (an error, another ABS) goes out as it came in. */
+const APP_TONES = { warm: '#181512', slate: '#111625', black: '#080808', navy: '#0a111a', mocha: '#231c18', pine: '#121a15', plum: '#1a1320', crimson: '#1d1212', ocean: '#0b1618', sand: '#1c1814', steel: '#13171c', wine: '#1a1014' };
+function appWord(r, key, fallback) {
+  // the strings file of the phone's language: English first, that language after it
+  const want = String(r.headersIn['Accept-Language'] || '').slice(0, 2).toLowerCase();
+  let out = fallback;
+  ['en', want].forEach(function (l) {
+    if (!/^[a-z]{2}$/.test(l)) return;
+    try {
+      const m = fs.readFileSync('/usr/share/nginx/nh-theme/v3/i18n/' + l + '.js', 'utf8').match(new RegExp('"' + key + '":"(?:[^"\\\\]|\\\\.)*"', 'g'));
+      if (m) out = JSON.parse('{' + m[m.length - 1] + '}')[key];
+    } catch (e) {}
+  });
+  return out;
+}
+async function manifest(r) {
+  let res;
+  try { res = await r.subrequest('/_nh/abs-raw' + r.uri); } catch (e) { return r.return(502); }
+  let m = null;
+  try { m = JSON.parse(res.responseText); } catch (e) {}
+  r.headersOut['Cache-Control'] = 'no-cache';
+  if (res.status !== 200 || !m || !Array.isArray(m.icons) || !m.start_url) {
+    r.headersOut['Content-Type'] = res.headersOut['Content-Type'] || 'text/plain';
+    return r.return(res.status, res.responseText);
+  }
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync('/data/nh/server-config.json')) || {}; } catch (e) {}
+  const name = String(cfg.appName || r.variables.nh_app_name || '').trim().slice(0, 60);
+  if (name) { m.name = name; m.short_name = name; }
+  const tone = APP_TONES[cfg.baseTheme] || APP_TONES[r.variables.nh_app_theme] || APP_TONES.warm;
+  m.background_color = tone;
+  m.theme_color = tone;
+  if (!m.id) m.id = m.start_url;
+  if (!m.launch_handler) m.launch_handler = { client_mode: ['focus-existing', 'auto'] };
+  if (!m.shortcuts) {
+    const at = String(m.start_url).split('#')[0];
+    m.shortcuts = [['h_continue', 'Continue', 'play'], ['qTitle', 'Queue', 'queue']].map(function (x) {
+      return { name: appWord(r, x[0], x[1]), url: at + '#nh-' + x[2], icons: [{ src: '/_nh/v3/icons/app-' + x[2] + '.png', sizes: '192x192', type: 'image/png' }] };
+    });
+  }
+  r.headersOut['Content-Type'] = 'application/manifest+json';
+  r.headersOut['X-Content-Type-Options'] = 'nosniff';
+  r.return(200, JSON.stringify(m));
+}
+
+export default { handle, meta, avatar, stats, reports, dates, prefs, progress, social, community, grUpstream, communitySync, uid, look, reader, queue, manifest, mine, editions };
