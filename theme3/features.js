@@ -1,4 +1,4 @@
-/* NanoHive ABS 3 - Features  v0.22.1  (injected build) */
+/* NanoHive ABS 3 - Features  v0.22.2  (injected build) */
 
 /* Everything NanoHive adds on top of ABS 3 beyond the look: the settings panel,
    ratings, the Goodreads and Hardcover integrations, the home carousel, stats,
@@ -6035,7 +6035,11 @@
     return n + ':' + s;
   }
   function nhCmOn() { return nhSettings.communityRatings !== false; }
-  function nhLfDimsOk(arr) { return nhCmOn() ? arr : arr.filter((d) => d !== 'community'); }
+  // Ratings switched off (or a proxy too old to have them) takes away the rating
+  // sort and the rating filters, and nothing else. It used to take the whole
+  // panel, the author and series sort included (#48).
+  function nhLfRatingsOn() { return nhSettings.showRatings !== false && !nhRs.dead; }
+  function nhLfDimsOk(arr) { return arr.filter((d) => (d !== 'community' || nhCmOn()) && (d !== 'rating' || nhLfRatingsOn())); }
   function nhCmItems() {
     if (nhCm.dead || !nhCmOn()) return nhCm.items;
     const stale = Date.now() - nhCm.at > 60000;
@@ -6092,7 +6096,7 @@
     return s.length + ':' + h;
   }
   function nhRsItems() {
-    if (nhRs.dead) return nhRs.items;
+    if (!nhLfRatingsOn()) return nhRs.items;
     const stale = Date.now() - nhRs.at > 60000;
     if ((!nhRs.items || stale) && !nhRs.fetching && nhRs.tries < 5) {
       const tok = nhSrToken();
@@ -8657,7 +8661,7 @@
     // wedge a library into a sort nobody can see or clear.
     nhLf.sorts = (saved.s || []).filter((x) => x && dims.indexOf(x.d) >= 0)
       .map((x) => ({ d: x.d, dir: x.dir < 0 ? -1 : 1, opt: x.opt }));
-    nhLf.filter = NH_LF_FILTERS.indexOf(saved.f) >= 0 ? saved.f : '';
+    nhLf.filter = nhLfRatingsOn() && NH_LF_FILTERS.indexOf(saved.f) >= 0 ? saved.f : '';
     nhLf.filters = {};
     Object.keys(saved.fx || {}).forEach((k) => {
       if (fdims.indexOf(k) >= 0 && Array.isArray(saved.fx[k]) && saved.fx[k].length) nhLf.filters[k] = saved.fx[k].slice();
@@ -8940,7 +8944,7 @@
       if (!ul) return;
       // rebuild our rows when missing or when the active state changed (menus
       // are re-rendered by Vue on open and swapped for submenu pages)
-      const cur = nhLf.sort + '|' + nhLf.filter + '|' + nhLfFxSig() + '|' + (nhLf.sub || '') + '|' + ((nhLf.items || []).length ? 1 : 0);
+      const cur = nhLf.sort + '|' + nhLf.filter + '|' + nhLfFxSig() + '|' + (nhLf.sub || '') + '|' + ((nhLf.items || []).length ? 1 : 0) + '|' + (nhLfRatingsOn() ? 1 : 0);
       if (ul.querySelector('.nh-lf-mi') && ul.dataset.nhLfState === cur) return;
       ul.querySelectorAll('.nh-lf-mi, .nh-lf-mhead').forEach((n) => n.remove());
       ul.dataset.nhLfState = cur;
@@ -8987,7 +8991,7 @@
         ul.style.maxHeight = '';
         ul.style.overflowY = '';
         ul.appendChild(mkHead(T.lfSecFilters || PANEL_T.en.lfSecFilters));
-        NH_LF_FILTERS.forEach((key) => {
+        (nhLfRatingsOn() ? NH_LF_FILTERS : []).forEach((key) => {
           const label = key === 'rated' ? (T.lfRated || PANEL_T.en.lfRated) : key === 'unrated' ? (T.lfUnrated || PANEL_T.en.lfUnrated) : key === 'min4' ? '4★+' : '3★+';
           ul.appendChild(nhLfMenuItem(ul, key, label, nhLf.filter === key ? '✓' : '', () => {
             nhLf.filter = nhLf.filter === key ? '' : key;
@@ -9589,7 +9593,7 @@
 
     // Rating is single-choice (the engine models it as one value), so it renders
     // as radios and re-clicking the chosen one clears it.
-    const ratingRows = NH_LF_FILTERS.map((k) => ({
+    const ratingRows = (nhLfRatingsOn() ? NH_LF_FILTERS : []).map((k) => ({
       label: k === 'rated' ? (T.lfRated || PANEL_T.en.lfRated) : k === 'unrated' ? (T.lfUnrated || PANEL_T.en.lfUnrated) : k === 'min4' ? '4★+' : '3★+',
       on: nhLf.filter === k,
       toggle: () => { nhLf.filter = nhLf.filter === k ? '' : k; nhFfApply(); },
@@ -9608,7 +9612,7 @@
         else within.add(li.id);
       });
     }
-    const raters = nhRsRaters(within);
+    const raters = nhLfRatingsOn() ? nhRsRaters(within) : [];
     // Offered from ONE rater up (was >= 2): in a library where only one person
     // has rated, the whole section vanished and the person filter read as
     // broken (Pawel's My Audiobooks). Filtering to one person's books is
@@ -9773,7 +9777,7 @@
 
   function nhLibFilter() {
     const m = location.pathname.match(/\/library\/([^/]+)\/(?:items|(series))\/?$/);
-    if (!m || nhSettings.showRatings === false || nhRs.dead) {
+    if (!m) {
       nhLfReset();
       // Forget which library we were on, so coming BACK counts as a change and the
       // saved view is restored (#17). Without this, leaving the shelf cleared the
@@ -9786,7 +9790,12 @@
     }
     const libId = m[1];
     const mode = m[2] ? 'series' : 'items';
-    if (nhLf.libId !== libId || nhLf.mode !== mode) {
+    // ratings going on or off counts as a change too: the saved view comes back
+    // without, or again with, its rating sort and filter
+    const rated = nhLfRatingsOn();
+    if (nhLf.libId !== libId || nhLf.mode !== mode || nhLf.rated !== rated) {
+      if (!rated) nhLf.who = '';
+      nhLf.rated = rated;
       nhLf.libId = libId;
       nhLf.mode = mode;
       nhLf.items = null;

@@ -62,7 +62,7 @@ RUN chmod +x /docker-entrypoint.d/06-resolver.envsh
 # Every NH_* var below must match this filter or it will be left literal in the
 # generated config and the injected JSON will be invalid.
 ENV NGINX_ENVSUBST_FILTER="^(ABS_UPSTREAM|THEME_VERSION|NH_[A-Z0-9_]+)$" \
-    THEME_VERSION="core3.152.2_enh6.263.1_book1.64.1_early1.11.0_njs1.37.1_v3core0.9.1_v3app0.9.2_v3pages0.9.6_v3feat0.22.1_v3player1.1.2_v3phone1.1.0_v3mine1.2.0_v3books1.0.0_v3read1.1.1_v3str2.3.0"
+    THEME_VERSION="core3.152.2_enh6.263.2_book1.64.1_early1.11.0_njs1.37.1_v3core0.9.1_v3app0.9.3_v3pages0.9.6_v3feat0.22.2_v3player1.1.2_v3phone1.1.0_v3mine1.2.0_v3books1.0.0_v3read1.1.1_v3str2.3.0"
 
 # --- Default appearance. Each user can override any of these in the in-app
 # --- settings panel (gear icon); their choice is stored per-browser.
